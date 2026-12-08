@@ -1,0 +1,48 @@
+# 循环策略。这里没有领域规则，领域约束由调用者/目标仓库提供。
+# 复制为 .claude/mr-loop/policy.yaml 后按需修改。
+
+mr:
+  # GitLab 实例类型：gitlab.com 或 self-managed。影响 !123 解析。
+  # 常规配置由 /mr-loop-setting 写入 .claude/mr-loop/settings.local.json。
+  # 这里只作为高级覆盖，通常不需要改。
+  instance: gitlab.com
+  # token 的环境变量名。插件不保存 token 明文。
+  token_env: GITLAB_TOKEN
+
+# 步骤选择。命令行 --steps 优先于此项。
+# 预设：all / review / review-only / dry-run / fix / fix-only
+# 也可写逗号分隔的步骤：policy,constraints,context,review,findings,publish,fix,push
+# 选中某步会自动补齐其依赖；命令行 --no-deps 可关闭自动补依赖。
+steps: all
+
+review:
+  # 内置 /code-review 的 effort 级别：low / medium / high / max。
+  # 优先级：命令行 --effort > 本项 > 默认值 max。max 扩大覆盖范围。
+  effort: max
+  # 固定用 -p 拿结构化结果。
+  json_output: true
+  # 不使用内置 --comment，它会在审查结束直接发布、绕过确认关卡。
+  use_builtin_comment: false
+
+findings:
+  # E1（有 file:line + 条款引用但无法重跑）中需要自动修复的最低级别。
+  # 低于此级别的 E1 转人工。E2（可复现）不受此阈值限制。
+  e1_auto_fix_min_severity: high
+  # 同一根因跨轮合并。
+  merge_same_root_cause: true
+
+loop:
+  max_rounds: 5
+  # head_sha 未变且 findings 哈希重复时判为无法自动修复。
+  stop_on_no_progress: true
+
+comment:
+  # note = 单条评论；inline = MCP 行级评论。
+  mode: note
+
+verify:
+  # L1 可执行检查。输出同时用于 finding 证据验证与修复后准出。
+  # 命令由调用者提供，插件只执行、不改写。禁止删除、部署、force-push。
+  commands: []
+  fail_on_new_warnings: true
+  baseline: ".claude/mr-loop/warning-baseline.txt"

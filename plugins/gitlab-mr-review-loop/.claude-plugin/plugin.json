@@ -1,0 +1,16 @@
+{
+  "name": "gitlab-mr-review-loop",
+  "version": "0.1.0",
+  "description": "使用内置 /code-review 对 GitLab merge request 运行审查—修复循环。审查约束由调用者提供，插件不携带任何领域规则。",
+  "author": {
+    "name": "shenyt"
+  },
+  "license": "MIT",
+  "keywords": [
+    "gitlab",
+    "merge-request",
+    "code-review",
+    "review-loop",
+    "constraints"
+  ]
+}
