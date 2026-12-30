@@ -1,6 +1,6 @@
-# test-case-generator
+# auto-gen-robot
 
-把自然语言描述的测试点或测试内容，转换成按模板组织的测试用例。
+自动生成系列插件。当前收录一个 skill：`test-case-generator`，把自然语言描述的测试点或测试内容，转换成按模板组织的测试用例。
 
 插件自带一份测试用例模板。字段、章节、取值范围只在模板一处定义（`skills/test-case-generator/templates/test-case.md`）。转换结果逐条过脚本校验（`skills/test-case-generator/scripts/validate_cases.py`），零错误才算完成。
 
@@ -64,6 +64,8 @@
 
 ## 校验
 
+在插件根目录运行：
+
 ```bash
 python3 skills/test-case-generator/scripts/validate_cases.py testcases/login.md
 ```
@@ -80,13 +82,13 @@ python3 tests/test_validate_cases.py
 
 ```
 /plugin marketplace add Tracy-AnAn/ai-plugins
-/plugin install test-case-generator@ai-plugins
+/plugin install auto-gen-robot@ai-plugins
 ```
 
 安装后两种触发方式：
 
 - 直接说「把下面的测试点转成测试用例」，skill 按描述自动加载。
-- 显式调用 `/test-case-generator:test-case-generator`。
+- 显式调用 `/auto-gen-robot:test-case-generator`。
 
 ## 文件
 
