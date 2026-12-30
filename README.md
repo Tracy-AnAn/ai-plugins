@@ -7,7 +7,7 @@ Claude Code 插件市场。当前收录两个插件。
 | 插件 | 说明 |
 |---|---|
 | `gitlab-mr-review-loop` | 对 GitLab MR 运行审查—修复循环：内置 `/code-review` 负责审查，插件驱动循环、承载证据、把守写操作关卡。审查约束由调用者提供，插件不携带任何领域规则。 |
-| `auto-gen-robot` | 自动生成系列插件。收录 `testcase` skill（自带测试用例模板，把自然语言描述的测试点或测试内容转换成按模板组织的测试用例，输出经脚本校验）与 `in-your-own-words` skill（复述目标，来自 pstack）。 |
+| `automated-test-development` | 自动化测试开发插件。收录 `testcase` skill（自带测试用例模板，把自然语言描述的测试点或测试内容转换成按模板组织的测试用例，输出经脚本校验）与 `in-your-own-words` skill（复述目标，来自 pstack）。 |
 
 ## 安装
 
@@ -21,7 +21,7 @@ Claude Code 插件市场。当前收录两个插件。
 
 ```
 /plugin install gitlab-mr-review-loop@ai-plugins
-/plugin install auto-gen-robot@ai-plugins
+/plugin install automated-test-development@ai-plugins
 ```
 
 也可以一步完成（需要 Claude Code v2.1.275 以上）：
@@ -57,16 +57,16 @@ Claude Code 插件市场。当前收录两个插件。
 
 `--effort` 取 `low`/`medium`/`high`/`max`。`--steps` 支持预设和逗号分隔的步骤列表。
 
-## auto-gen-robot
+## automated-test-development
 
-自动生成系列插件，收录两个 skill。`testcase` 把自然语言描述的测试点或测试内容转成测试用例。模板由插件自带，字段与取值只在模板一处定义，输出经脚本校验，零错误才算完成。用例默认写入 `testcases/<模块>.md`，追加不覆盖。`in-your-own-words` 让 Claude 用自己的话复述你的目标，pstack 同名 skill 原样收录，只支持显式调用 `/auto-gen-robot:in-your-own-words`。
+自动化测试开发插件，收录两个 skill。`testcase` 把自然语言描述的测试点或测试内容转成测试用例。模板由插件自带，字段与取值只在模板一处定义，输出经脚本校验，零错误才算完成。用例默认写入 `testcases/<模块>.md`，追加不覆盖。`in-your-own-words` 让 Claude 用自己的话复述你的目标，pstack 同名 skill 原样收录，只支持显式调用 `/automated-test-development:in-your-own-words`。
 
 ```
-/auto-gen-robot:testcase
+/automated-test-development:testcase
 登录要测：正常登录；密码连续输错 5 次锁定 30 分钟。
 ```
 
-详见 `plugins/auto-gen-robot/README.md`。
+详见 `plugins/automated-test-development/README.md`。
 
 ## 目录结构
 
@@ -82,7 +82,7 @@ ai-plugins/
     │   ├── commands/
     │   ├── scripts/
     │   └── config/
-    └── auto-gen-robot/                # 自动生成系列插件
+    └── automated-test-development/  # 自动化测试开发插件
         ├── .claude-plugin/plugin.json
         ├── README.md                  # 插件详细文档
         ├── skills/

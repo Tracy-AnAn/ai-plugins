@@ -10,9 +10,9 @@
       "description": "使用内置 /code-review 对 GitLab merge request 运行审查—修复循环。审查约束由调用者提供，插件不携带任何领域规则。"
     },
     {
-      "name": "auto-gen-robot",
-      "source": "./plugins/auto-gen-robot",
-      "description": "自动生成系列插件。收录两个 skill：testcase，自带测试用例模板，把自然语言描述的测试点或测试内容转换成按模板组织的测试用例，输出经脚本校验，自动化框架（Robot Framework 或 pytest）由调用者选择；in-your-own-words，来自 pstack 的目标复述 skill。"
+      "name": "automated-test-development",
+      "source": "./plugins/automated-test-development",
+      "description": "自动化测试开发插件。收录两个 skill：testcase，自带测试用例模板，把自然语言描述的测试点或测试内容转换成按模板组织的测试用例，输出经脚本校验，自动化框架（Robot Framework 或 pytest）由调用者选择；in-your-own-words，来自 pstack 的目标复述 skill。"
     }
   ]
 }
