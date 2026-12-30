@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """校验测试用例文件是否符合 templates/test-case.md 的模板契约。
 
-逐条用例检查：一级标题格式、编号格式与全局唯一、六个必备字段与取值、
-四个章节齐全、操作步骤与预期结果连续编号且条数一致。
+逐条用例检查：一级标题格式、编号格式与全局唯一、七个必备字段与取值、
+六个章节齐全、操作步骤与预期结果连续编号且条数一致、测试环境引用的
+文件真实存在。
 只读、只报告，不修改任何文件。
 退出码：0 全部通过，1 存在校验错误，2 用法或读取失败。
 """
@@ -18,14 +19,23 @@ CASE_ID_RE = re.compile(r"^TC-[A-Z0-9]+(?:-[A-Z0-9]+)*-[0-9]{3}$")
 META_RE = re.compile(r"^- \*\*(.+?)\*\*[：:]\s*(.*)$")
 SECTION_RE = re.compile(r"^##\s+(.+?)\s*$")
 ITEM_RE = re.compile(r"^(\d+)[.、]\s*(\S.*)$")
+REF_RE = re.compile(r"^引用[：:]\s*(\S+)")
 
-REQUIRED_META = ("用例标题", "所属模块", "用例类型", "优先级", "执行方式", "前置条件")
+REQUIRED_META = (
+    "用例标题",
+    "所属模块",
+    "关联需求",
+    "用例类型",
+    "优先级",
+    "执行方式",
+    "前置条件",
+)
 ENUM_META = {
     "用例类型": ("功能", "边界", "异常", "性能", "安全", "兼容"),
     "优先级": ("P0", "P1", "P2", "P3"),
     "执行方式": ("手工", "自动化"),
 }
-REQUIRED_SECTIONS = ("测试数据", "操作步骤", "预期结果", "备注")
+REQUIRED_SECTIONS = ("测试环境", "测试数据", "操作步骤", "预期结果", "后置清理", "备注")
 
 
 def parse_cases(text: str) -> tuple[list, list]:
@@ -120,7 +130,7 @@ def validate_case(label: str, case: dict, seen_ids: dict) -> list:
     for name, value, line_no in case["meta"]:
         names.append(name)
         if name not in REQUIRED_META:
-            errors.append(f"{where}:{line_no}: 未知字段「{name}」，模板只有这六个字段")
+            errors.append(f"{where}:{line_no}: 未知字段「{name}」，模板只有这七个字段")
             continue
         if not value:
             errors.append(f"{where}:{line_no}: 字段「{name}」的值为空，无内容写「无」")
@@ -142,10 +152,27 @@ def validate_case(label: str, case: dict, seen_ids: dict) -> list:
             errors.append(f"{where}: 缺少章节「{required}」")
     for name in sections:
         if name not in REQUIRED_SECTIONS:
-            errors.append(f"{where}: 未知章节「{name}」，模板只有「测试数据/操作步骤/预期结果/备注」四个章节")
-    for name in ("测试数据", "备注"):
+            errors.append(
+                f"{where}: 未知章节「{name}」，模板只有"
+                "「测试环境/测试数据/操作步骤/预期结果/后置清理/备注」六个章节"
+            )
+    for name in ("测试环境", "测试数据", "后置清理", "备注"):
         if name in sections and not sections[name]["lines"]:
-            errors.append(f"{where}: 章节「{name}」为空，无内容写「无」")
+            errors.append(f"{where}: 章节「{name}」为空；无内容写「无」")
+
+    # 测试环境的「引用：<路径>」必须指向真实存在的文件
+    for line in sections.get("测试环境", {}).get("lines", []):
+        m = REF_RE.match(line)
+        if not m:
+            continue
+        ref = m.group(1)
+        if ref.startswith(("http://", "https://")):
+            continue
+        candidate = Path(ref)
+        if not candidate.is_absolute():
+            candidate = Path(label).parent / ref
+        if not candidate.exists():
+            errors.append(f"{where}: 测试环境引用的文件不存在：{ref}")
 
     steps = [num for num, _, _ in sections.get("操作步骤", {}).get("items", [])]
     expected = [num for num, _, _ in sections.get("预期结果", {}).get("items", [])]

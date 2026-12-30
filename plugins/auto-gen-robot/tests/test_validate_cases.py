@@ -48,11 +48,12 @@ class BadFileFails(unittest.TestCase):
             "条数不一致",
             "编号重复",
             "未知章节「实际结果」",
+            "测试环境引用的文件不存在",
         ):
             self.assertIn(fragment, report)
-        # 六个问题：格式、缺字段、取值、条数、重复、未知章节
+        # 七个问题：格式、缺字段、取值、条数、重复、未知章节、悬空引用
         fail_lines = [line for line in report.splitlines() if line.startswith("FAIL ")]
-        self.assertEqual(len(fail_lines), 6, report)
+        self.assertEqual(len(fail_lines), 7, report)
 
     def test_duplicate_across_files(self):
         good = str(FIXTURES / "good.md")
