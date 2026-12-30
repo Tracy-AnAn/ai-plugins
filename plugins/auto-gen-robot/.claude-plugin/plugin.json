@@ -1,7 +1,7 @@
 {
   "name": "auto-gen-robot",
   "version": "0.1.0",
-  "description": "自动生成系列插件。当前收录 testcase skill，自带测试用例模板，把自然语言描述的测试点或测试内容转换成按模板组织的测试用例，输出经脚本校验。",
+  "description": "自动生成系列插件。收录两个 skill：testcase，自带测试用例模板，把自然语言描述的测试点或测试内容转换成按模板组织的测试用例，输出经脚本校验；in-your-own-words，来自 pstack 的目标复述 skill。",
   "author": {
     "name": "shenyt"
   },

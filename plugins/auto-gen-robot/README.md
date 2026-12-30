@@ -1,6 +1,6 @@
 # auto-gen-robot
 
-自动生成系列插件。当前收录一个 skill：`testcase`，把自然语言描述的测试点或测试内容，转换成按模板组织的测试用例。
+自动生成系列插件。当前收录两个 skill：`testcase` 把自然语言描述的测试点或测试内容转换成按模板组织的测试用例；`in-your-own-words` 让 Claude 用自己的话复述你的目标，是 pstack 插件同名 skill 的原样收录。
 
 插件自带一份测试用例模板。字段、章节、取值范围只在模板一处定义（`skills/testcase/templates/test-case.md`）。转换结果逐条过脚本校验（`skills/testcase/scripts/validate_cases.py`），零错误才算完成。
 
@@ -89,6 +89,14 @@ python3 skills/testcase/scripts/validate_cases.py testcases/login.md
 python3 tests/test_validate_cases.py
 ```
 
+## in-your-own-words
+
+让 Claude 用自己的话复述它理解的你的目标与要解决的问题，检查理解是否一致。来自 pstack 插件的原样收录，不自动触发，只支持显式调用：
+
+```
+/auto-gen-robot:in-your-own-words
+```
+
 ## 安装
 
 本插件收录在 ai-plugins 市场：
@@ -108,6 +116,7 @@ python3 tests/test_validate_cases.py
 - `skills/testcase/SKILL.md` — 转化规则
 - `skills/testcase/templates/test-case.md` — 用例模板，唯一定义处
 - `skills/testcase/scripts/validate_cases.py` — 输出校验
+- `skills/in-your-own-words/SKILL.md` — 复述目标，pstack 同名 skill 原样收录
 - `tests/` — 校验脚本的行为测试
 
 ## 许可
