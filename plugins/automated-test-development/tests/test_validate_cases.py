@@ -49,12 +49,11 @@ class BadFileFails(unittest.TestCase):
             "编号重复",
             "未知章节「实际结果」",
             "测试环境引用的文件不存在",
-            "测试框架必须是 Robot Framework 或 pytest",
         ):
             self.assertIn(fragment, report)
-        # 八个问题：格式、缺字段、取值、框架、条数、重复、未知章节、悬空引用
+        # 七个问题：格式、缺字段、取值、条数、重复、未知章节、悬空引用
         fail_lines = [line for line in report.splitlines() if line.startswith("FAIL ")]
-        self.assertEqual(len(fail_lines), 8, report)
+        self.assertEqual(len(fail_lines), 7, report)
 
     def test_duplicate_across_files(self):
         good = str(FIXTURES / "good.md")

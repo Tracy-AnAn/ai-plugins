@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """校验测试用例文件是否符合 templates/test-case.md 的模板契约。
 
-逐条用例检查：一级标题格式、编号格式与全局唯一、八个必备字段与取值、
+逐条用例检查：一级标题格式、编号格式与全局唯一、七个必备字段与取值、
 六个章节齐全、操作步骤与预期结果连续编号且条数一致、测试环境引用的
-文件真实存在、执行方式与测试框架互相匹配。
+文件真实存在。
 只读、只报告，不修改任何文件。
 退出码：0 全部通过，1 存在校验错误，2 用法或读取失败。
 """
@@ -28,7 +28,6 @@ REQUIRED_META = (
     "用例类型",
     "优先级",
     "执行方式",
-    "测试框架",
     "前置条件",
 )
 ENUM_META = {
@@ -131,7 +130,7 @@ def validate_case(label: str, case: dict, seen_ids: dict) -> list:
     for name, value, line_no in case["meta"]:
         names.append(name)
         if name not in REQUIRED_META:
-            errors.append(f"{where}:{line_no}: 未知字段「{name}」，模板只有这八个字段")
+            errors.append(f"{where}:{line_no}: 未知字段「{name}」，模板只有这七个字段")
             continue
         if not value:
             errors.append(f"{where}:{line_no}: 字段「{name}」的值为空，无内容写「无」")
@@ -146,17 +145,6 @@ def validate_case(label: str, case: dict, seen_ids: dict) -> list:
             errors.append(f"{where}: 缺少字段「{required}」")
         elif count > 1:
             errors.append(f"{where}: 字段「{required}」出现 {count} 次")
-
-    # 跨字段：执行方式与测试框架互相约束
-    values = {name: value for name, value, _ in case["meta"]}
-    mode = values.get("执行方式")
-    framework = values.get("测试框架")
-    if mode == "自动化" and framework is not None and framework not in ("Robot Framework", "pytest"):
-        errors.append(
-            f"{where}: 执行方式为自动化时，测试框架必须是 Robot Framework 或 pytest，实际是「{framework}」"
-        )
-    if mode == "手工" and framework is not None and framework != "无":
-        errors.append(f"{where}: 执行方式为手工时，测试框架写「无」，实际是「{framework}」")
 
     sections = case["sections"]
     for required in REQUIRED_SECTIONS:
