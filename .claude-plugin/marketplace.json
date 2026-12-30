@@ -12,7 +12,7 @@
     {
       "name": "auto-gen-robot",
       "source": "./plugins/auto-gen-robot",
-      "description": "自动生成系列插件。当前收录 test-case-generator skill，自带测试用例模板，把自然语言描述的测试点或测试内容转换成按模板组织的测试用例，输出经脚本校验。"
+      "description": "自动生成系列插件。当前收录 testcase skill，自带测试用例模板，把自然语言描述的测试点或测试内容转换成按模板组织的测试用例，输出经脚本校验。"
     }
   ]
 }

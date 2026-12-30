@@ -14,7 +14,7 @@ from pathlib import Path
 
 PLUGIN_ROOT = Path(__file__).resolve().parent.parent
 VALIDATOR = (
-    PLUGIN_ROOT / "skills" / "test-case-generator" / "scripts" / "validate_cases.py"
+    PLUGIN_ROOT / "skills" / "testcase" / "scripts" / "validate_cases.py"
 )
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 

@@ -1,8 +1,8 @@
 # auto-gen-robot
 
-自动生成系列插件。当前收录一个 skill：`test-case-generator`，把自然语言描述的测试点或测试内容，转换成按模板组织的测试用例。
+自动生成系列插件。当前收录一个 skill：`testcase`，把自然语言描述的测试点或测试内容，转换成按模板组织的测试用例。
 
-插件自带一份测试用例模板。字段、章节、取值范围只在模板一处定义（`skills/test-case-generator/templates/test-case.md`）。转换结果逐条过脚本校验（`skills/test-case-generator/scripts/validate_cases.py`），零错误才算完成。
+插件自带一份测试用例模板。字段、章节、取值范围只在模板一处定义（`skills/testcase/templates/test-case.md`）。转换结果逐条过脚本校验（`skills/testcase/scripts/validate_cases.py`），零错误才算完成。
 
 ## 它能做什么
 
@@ -80,7 +80,7 @@
 在插件根目录运行：
 
 ```bash
-python3 skills/test-case-generator/scripts/validate_cases.py testcases/login.md
+python3 skills/testcase/scripts/validate_cases.py testcases/login.md
 ```
 
 退出码：`0` 全部通过，`1` 存在校验错误，`2` 读取失败。每条错误带用例编号与字段名。测试环境里「引用：」指向的文件必须真实存在，校验脚本会查。校验脚本的行为测试：
@@ -101,13 +101,13 @@ python3 tests/test_validate_cases.py
 安装后两种触发方式：
 
 - 直接说「把下面的测试点转成测试用例」，skill 按描述自动加载。
-- 显式调用 `/auto-gen-robot:test-case-generator`。
+- 显式调用 `/auto-gen-robot:testcase`。
 
 ## 文件
 
-- `skills/test-case-generator/SKILL.md` — 转化规则
-- `skills/test-case-generator/templates/test-case.md` — 用例模板，唯一定义处
-- `skills/test-case-generator/scripts/validate_cases.py` — 输出校验
+- `skills/testcase/SKILL.md` — 转化规则
+- `skills/testcase/templates/test-case.md` — 用例模板，唯一定义处
+- `skills/testcase/scripts/validate_cases.py` — 输出校验
 - `tests/` — 校验脚本的行为测试
 
 ## 许可
