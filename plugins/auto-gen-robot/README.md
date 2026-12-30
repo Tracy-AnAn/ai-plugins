@@ -106,10 +106,10 @@ python3 tests/test_validate_cases.py
 /plugin install auto-gen-robot@ai-plugins
 ```
 
-安装后两种触发方式：
+安装后显式调用。两个 skill 都设了 `disable-model-invocation`，不自动触发：
 
-- 直接说「把下面的测试点转成测试用例」，skill 按描述自动加载。
-- 显式调用 `/auto-gen-robot:testcase`。
+- `/auto-gen-robot:testcase` — 把测试点或测试内容转成测试用例。
+- `/auto-gen-robot:in-your-own-words` — 复述目标。
 
 ## 文件
 
