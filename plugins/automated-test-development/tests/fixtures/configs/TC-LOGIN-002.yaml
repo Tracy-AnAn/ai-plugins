@@ -6,3 +6,4 @@ params:
   attempts_before_lock: 4    # 来源：操作步骤 1「第 1 至 4 次输入错误密码」
   lock_duration_minutes: 30  # 来源：预期结果 2「锁定 30 分钟」
   username: user01           # 来源：测试数据
+  login_url: https://pre.example.com/login  # 来源：全局变量 login_url 回填（无全局变量文件时进 config）

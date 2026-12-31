@@ -4,8 +4,10 @@
 逐个配置文件检查：类型在支持范围内（json/yaml/toml）、文件可解析、
 四个必填键齐全（case_id/module/title/params）、params 是非空映射、
 没有多余顶层键、待定值写 null（「待定」字符串占位报错）。
-给了 case 文件时加对账：case_id 存在，title 与
-module 和 case 文件一致。
+给了 case 文件时加对账：case_id 存在，title 与 module 和 case 文件
+一致。给了 steps 文档与 case 文件时对账值占位符：<var.键> 必须能在
+本配置 params 取到；<global_var.键> 在提供了全局变量文件时必须在
+文件键里（且不重复写进 params），未提供时必须回填进 params。
 只读、只报告，不修改任何文件。
 退出码：0 全部通过，1 存在校验错误，2 用法或读取失败。
 """
@@ -30,7 +32,9 @@ except ImportError:
 sys.dont_write_bytecode = True  # 跨目录导入不在插件里留 __pycache__
 PLUGIN_ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(PLUGIN_ROOT / "skills" / "testcase" / "scripts"))
-from validate_cases import parse_cases  # noqa: E402
+sys.path.insert(0, str(PLUGIN_ROOT / "skills" / "steps" / "scripts"))
+from validate_cases import collect_var_placeholders, parse_cases  # noqa: E402
+from validate_steps import parse_steps_doc  # noqa: E402
 
 SUPPORTED = {".json": "json", ".yaml": "yaml", ".yml": "yaml", ".toml": "toml"}
 REQUIRED_KEYS = ("case_id", "module", "title", "params")
@@ -55,7 +59,14 @@ def parse_config(text: str, suffix: str) -> tuple[object, str | None]:
         return None, f"解析失败：{exc}"
 
 
-def validate_config(label: str, data: dict, cases: dict) -> list:
+def validate_config(
+    label: str,
+    data: dict,
+    cases: dict,
+    var_keys: set,
+    global_keys: set,
+    global_file_keys: set | None,
+) -> list:
     where = label
     errors: list = []
     for key in REQUIRED_KEYS:
@@ -93,6 +104,23 @@ def validate_config(label: str, data: dict, cases: dict) -> list:
                     errors.append(
                         f"{where}: module 与 case 文件不一致：配置「{data.get('module')}」，用例「{case['module']}」"
                     )
+    params_keys = set(params) if isinstance(params, dict) else set()
+    for key in sorted(var_keys - params_keys):
+        errors.append(
+            f"{where}: 用例变量键「{key}」未进 params；case/steps 里的 <var.{key}> 占位符要能在 config 里取到值"
+        )
+    if global_file_keys is not None:
+        for key in sorted(global_keys - global_file_keys):
+            errors.append(f"{where}: 全局变量键「{key}」不在全局变量文件里")
+        for key in sorted(global_keys & params_keys):
+            errors.append(
+                f"{where}: 全局变量键「{key}」已提供全局变量文件，不应再写进 params"
+            )
+    else:
+        for key in sorted(global_keys - params_keys):
+            errors.append(
+                f"{where}: 未提供全局变量文件，全局变量键「{key}」须回填进 params"
+            )
     return errors
 
 
@@ -103,6 +131,15 @@ def main(argv: list | None = None) -> int:
     parser.add_argument("configs", nargs="+", help="待校验的配置文件，可多个")
     parser.add_argument(
         "--cases", nargs="*", default=[], help="来源 case 文件，用于对账 case_id/title/module"
+    )
+    parser.add_argument(
+        "--steps",
+        nargs="*",
+        default=[],
+        help="来源步骤文档，值占位符（var/global_var 键）从这里对账 params",
+    )
+    parser.add_argument(
+        "--global-vars", default=None, help="全局变量 yaml 文件（global_var 类的值家）"
     )
     args = parser.parse_args(argv)
 
@@ -122,7 +159,77 @@ def main(argv: list | None = None) -> int:
             return 1
         for case in parsed:
             meta = {n: v for n, v, _ in case["meta"]}
-            cases[case["id"]] = {"title": meta.get("用例标题"), "module": meta.get("所属模块")}
+            test_data = case["sections"].get("测试数据", {}).get("lines", [])
+            v_keys, g_keys, bad_ph = collect_var_placeholders(test_data)
+            for inner in sorted(bad_ph):
+                print(
+                    f"FAIL {path}: 非法占位符「<{inner}>」：旧 <vars.键> 语法废弃"
+                    "（全局变量写 <global_var.键>，用例变量写 <var.键>），或类占位符键需 snake_case",
+                    file=sys.stderr,
+                )
+            if bad_ph:
+                return 1
+            cases[case["id"]] = {
+                "title": meta.get("用例标题"),
+                "module": meta.get("所属模块"),
+                "var_keys": v_keys,
+                "global_keys": g_keys,
+            }
+
+    steps_var_keys: dict = {}
+    steps_global_keys: dict = {}
+    for name in args.steps:
+        path = Path(name)
+        try:
+            text = path.read_text(encoding="utf-8")
+        except OSError as exc:
+            print(f"读取失败：{path}: {exc}", file=sys.stderr)
+            return 2
+        doc, doc_errors = parse_steps_doc(text)
+        if doc_errors:
+            for err in doc_errors:
+                print(f"FAIL {path}:{err}", file=sys.stderr)
+            print(f"FAIL：steps 文档「{path}」结构有错，先修步骤文档", file=sys.stderr)
+            return 1
+        if doc is None:
+            continue
+        lines: list = []
+        for section in doc["sections"].values():
+            lines.extend(section["lines"])
+        for sub in doc["substeps"].values():
+            lines.extend(sub["lines"])
+        v_keys, g_keys, bad_ph = collect_var_placeholders(lines)
+        if bad_ph:
+            for inner in sorted(bad_ph):
+                print(
+                    f"FAIL {path}: 非法占位符「<{inner}>」：旧 <vars.键> 语法废弃"
+                    "（全局变量写 <global_var.键>，用例变量写 <var.键>），或类占位符键需 snake_case",
+                    file=sys.stderr,
+                )
+            return 1
+        steps_var_keys.setdefault(doc["id"], set()).update(v_keys)
+        steps_global_keys.setdefault(doc["id"], set()).update(g_keys)
+
+    global_file_keys: set | None = None
+    if args.global_vars:
+        path = Path(args.global_vars)
+        try:
+            text = path.read_text(encoding="utf-8")
+        except OSError as exc:
+            print(f"读取失败：{path}: {exc}", file=sys.stderr)
+            return 2
+        if yaml is None:
+            print("全局变量文件校验需要 PyYAML，环境未安装", file=sys.stderr)
+            return 2
+        try:
+            gdata = yaml.safe_load(text)
+        except yaml.YAMLError as exc:
+            print(f"解析失败：{path}: {exc}", file=sys.stderr)
+            return 2
+        if not isinstance(gdata, dict):
+            print(f"全局变量文件必须是键值映射：{path}", file=sys.stderr)
+            return 2
+        global_file_keys = set(gdata)
 
     all_errors: list = []
     total = 0
@@ -140,7 +247,17 @@ def main(argv: list | None = None) -> int:
         if not isinstance(data, dict):
             all_errors.append(f"{path}: 顶层必须是键值映射")
             continue
-        all_errors.extend(validate_config(str(path), data, cases))
+        case_id = data.get("case_id")
+        merged_var: set = set()
+        merged_global: set = set()
+        if isinstance(case_id, str) and case_id in cases:
+            merged_var |= cases[case_id]["var_keys"]
+            merged_var |= steps_var_keys.get(case_id, set())
+            merged_global |= cases[case_id]["global_keys"]
+            merged_global |= steps_global_keys.get(case_id, set())
+        all_errors.extend(
+            validate_config(str(path), data, cases, merged_var, merged_global, global_file_keys)
+        )
         total += 1
 
     if all_errors:

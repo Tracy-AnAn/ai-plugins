@@ -78,7 +78,7 @@
 
 - 默认写 `testcases/<用例编号>.md`，一条用例一个文件，文件名即用例编号；同编号重转 → 更新该文件。
 - 编号 `TC-<模块代码>-<三位序号>`。新用例的序号避开 `testcases/` 里已有的编号，同模块代码从最大序号之后续编。
-- 共享环境文件放 `testcases/envs/<名称>.md`，用例写一行「引用：<路径>」指向它。引用路径相对于用例文件。环境文件可带机器读块（`entries` 入口清单——cli 入口必带 `via` 连接方式，具体地址留空由运行环境注入；`vars` 共用环境事实，待定写 `null`；`driver` 驱动——结构见 `skills/testcase/templates/env-file.md`），`auth` 只写 `env:`/`vault:` 引用，不落明文。
+- 共享环境文件放 `testcases/envs/<名称>.md`，用例写一行「引用：<路径>」指向它。引用路径相对于用例文件。环境文件可带机器读块（`entries` 入口清单——cli 入口必带 `via` 连接方式，具体地址留空由运行环境注入；`driver` 驱动——结构见 `skills/testcase/templates/env-file.md`），`auth` 只写 `env:`/`vault:` 引用，不落明文。
 - 调用者给了输出路径则写到那里，文件不存在则创建。
 
 ## 校验
@@ -99,13 +99,13 @@ python3 tests/test_validate_steps.py
 
 ## config：用例配置生成
 
-从 case 描述文件里提取可参数化取值，每条用例生成一个配置文件。提取范围：功能规格（最大错误次数、锁定时长）、测试边界（区间端点）、循环次数、取值范围、测试数据里的输入值。只提取 case 里出现的值，键语义命名，每键可带来源注释。
+从 case 描述文件与 steps 步骤文档里提取可参数化取值，每条用例生成一个配置文件。提取范围：case 测试数据与 steps 里的值占位符（`<var.<键>>` 全进 params；`<global_var.<键>>` 未提供全局变量文件时也回填进 params，提供了则不重复写——值在全局文件里）、功能规格（最大错误次数、锁定时长）、测试边界（区间端点）、循环次数、取值范围、测试数据里的输入值。只提取 case 与 steps 里出现的值，键语义命名，每键可带来源注释。
 
 类型 json/yaml/toml 由调用者指定；不指定 → 跟随输出目录已有配置文件的格式惯例，没有先例 → yaml。其他类型报错停止。待定取值写 `null`（toml 无 null 则省略该键），不用「待定（…）」字符串占位，生成代码才能机器区分值与占位。
 
 ```bash
-# 在插件根目录运行校验
-python3 skills/config/scripts/validate_configs.py testcases/configs/TC-LOGIN-002.yaml --cases testcases/TC-LOGIN-002.md
+# 在插件根目录运行校验；提供了全局变量文件再加 --global-vars <文件>
+python3 skills/config/scripts/validate_configs.py testcases/configs/TC-LOGIN-002.yaml --cases testcases/TC-LOGIN-002.md --steps testcases/steps/TC-LOGIN-002.md
 ```
 
 输出默认写 `testcases/configs/<用例编号>.<扩展名>`。结构、必填键与命名规则见 `skills/config/templates/config-schema.md`。
@@ -114,7 +114,7 @@ python3 skills/config/scripts/validate_configs.py testcases/configs/TC-LOGIN-002
 
 基于 testcase 的用例文件生成详细测试步骤文档，含具体操作命令与验证点，测试人员照文档可直接完成手工测试。配置文件存在 → 参数值用配置里的；不存在 → 用 case 的测试数据值。
 
-命令来源三条优先级：调用者给的命令参考逐字落地；没给 → 通用操作用标准命令并标注「按目标环境核对」；产品特定 CLI 无参考 → 不编造，进待确认章节。前置条件展开成前置准备，条目标注自动化路径（命令块不用标；不带的写 `[自动化|数据]`、`[自动化|<入口名>]`、`[人工依赖]`），后置清理展开成具体命令。用例步骤 N 与文档步骤 N 小节一一对应，每小节一个验证块：断言逐条编号，每条带通道（环境入口名或完整命令，无来源进待确认）、观察点与期望值、等待（条件或时长，无来源用默认值）。共用环境事实的占位符写 `<vars.<键>>`，键对环境机器读块的 vars 对账。
+命令来源三条优先级：调用者给的命令参考逐字落地；没给 → 通用操作用标准命令并标注「按目标环境核对」；产品特定 CLI 无参考 → 不编造，进待确认章节。前置条件展开成前置准备，条目标注自动化路径（命令块不用标；不带的写 `[自动化|数据]`、`[自动化|<入口名>]`、`[人工依赖]`），后置清理展开成具体命令。用例步骤 N 与文档步骤 N 小节一一对应，每小节一个验证块：断言逐条编号，每条带通道（环境入口名或完整命令，无来源进待确认）、观察点与期望值、等待（条件或时长，无来源用默认值）。值占位符分两类：`<var.键>`（用例局部，值在用例 config yaml 的 params）、`<global_var.键>`（全局共享，值在调用者给的全局变量 yaml；未提供则回填进 config yaml）；旧 `<vars.键>` 语法废弃。
 
 ```bash
 # 在插件根目录运行校验

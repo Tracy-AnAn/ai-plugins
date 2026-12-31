@@ -15,6 +15,7 @@ PLUGIN_ROOT = Path(__file__).resolve().parent.parent
 VALIDATOR = PLUGIN_ROOT / "skills" / "config" / "scripts" / "validate_configs.py"
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 CONFIGS = FIXTURES / "configs"
+STEPS = FIXTURES / "steps"
 
 
 def run_validator(*args: str) -> subprocess.CompletedProcess:
@@ -32,6 +33,8 @@ class GoodConfigsPass(unittest.TestCase):
             str(CONFIGS / "TC-LOGIN-001.json"),
             str(CONFIGS / "TC-LOGIN-002.yaml"),
             str(CONFIGS / "TC-LOGIN-001.toml"),
+            "--steps",
+            str(STEPS / "good-TC-LOGIN-002.md"),
             "--cases",
             str(FIXTURES / "good.md"),
         )
@@ -75,6 +78,53 @@ class BadConfigsFail(unittest.TestCase):
     def test_missing_file_is_io_error(self):
         proc = run_validator(str(CONFIGS / "no-such.yaml"))
         self.assertEqual(proc.returncode, 2)
+
+
+class GlobalVarResolution(unittest.TestCase):
+    """值占位符对账：var 键进 params；global_var 键进全局文件，未提供则回填 params。"""
+
+    def test_missing_global_fallback_is_reported(self):
+        proc = run_validator(
+            str(CONFIGS / "bad-missing-global.yaml"),
+            "--steps",
+            str(STEPS / "good-TC-LOGIN-002.md"),
+            "--cases",
+            str(FIXTURES / "good.md"),
+        )
+        self.assertEqual(proc.returncode, 1, proc.stdout + proc.stderr)
+        report = proc.stderr
+        self.assertIn("须回填进 params", report)
+        fail_lines = [line for line in report.splitlines() if line.startswith("FAIL ")]
+        self.assertEqual(len(fail_lines), 1, report)
+
+    def test_global_file_provides_values(self):
+        proc = run_validator(
+            str(CONFIGS / "bad-missing-global.yaml"),
+            "--steps",
+            str(STEPS / "good-TC-LOGIN-002.md"),
+            "--cases",
+            str(FIXTURES / "good.md"),
+            "--global-vars",
+            str(CONFIGS / "global-vars.yaml"),
+        )
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertIn("PASS：1 个配置文件", proc.stdout)
+
+    def test_duplicate_global_in_params_is_reported(self):
+        proc = run_validator(
+            str(CONFIGS / "TC-LOGIN-002.yaml"),
+            "--steps",
+            str(STEPS / "good-TC-LOGIN-002.md"),
+            "--cases",
+            str(FIXTURES / "good.md"),
+            "--global-vars",
+            str(CONFIGS / "global-vars.yaml"),
+        )
+        self.assertEqual(proc.returncode, 1, proc.stdout + proc.stderr)
+        report = proc.stderr
+        self.assertIn("不应再写进 params", report)
+        fail_lines = [line for line in report.splitlines() if line.startswith("FAIL ")]
+        self.assertEqual(len(fail_lines), 1, report)
 
 
 if __name__ == "__main__":
