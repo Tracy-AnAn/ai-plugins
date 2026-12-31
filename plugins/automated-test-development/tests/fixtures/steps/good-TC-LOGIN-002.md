@@ -3,7 +3,7 @@
 - **用例标题**：连续输错密码五次账号锁定三十分钟
 - **所属模块**：登录
 - **优先级**：P1
-- **来源**：testcases/login.md；testcases/configs/TC-LOGIN-002.yaml
+- **来源**：testcases/TC-LOGIN-002.md；testcases/configs/TC-LOGIN-002.yaml
 
 ## 测试环境
 

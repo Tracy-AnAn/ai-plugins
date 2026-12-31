@@ -59,7 +59,7 @@ Claude Code 插件市场。当前收录两个插件。
 
 ## automated-test-development
 
-自动化测试开发插件，收录四个 skill。`testcase` 把测试点或测试内容转成测试用例，输入可以是一段话、一份需求文档，或已有的类用例描述。模板由插件自带，字段与取值只在模板一处定义，输出经脚本校验，零错误才算完成。用例默认写入 `testcases/<模块>.md`，追加不覆盖。`config` 从用例描述文件提取配置信息，每条用例生成一个配置文件，类型 json/yaml/toml 由调用者指定或自动选择。`steps` 基于用例生成详细测试步骤文档，含具体操作命令与验证点，测试人员照文档可直接完成手工测试。`in-your-own-words` 让 Claude 用自己的话复述你的目标，pstack 同名 skill 原样收录，只支持显式调用 `/automated-test-development:in-your-own-words`。
+自动化测试开发插件，收录四个 skill。`testcase` 把测试点或测试内容转成测试用例，输入可以是一段话、一份需求文档，或已有的类用例描述。模板由插件自带，字段与取值只在模板一处定义，输出经脚本校验，零错误才算完成。用例默认写入 `testcases/<用例编号>.md`，一条用例一个文件。`config` 从用例描述文件提取配置信息，每条用例生成一个配置文件，类型 json/yaml/toml 由调用者指定或自动选择。`steps` 基于用例生成详细测试步骤文档，含具体操作命令与验证点，测试人员照文档可直接完成手工测试。`in-your-own-words` 让 Claude 用自己的话复述你的目标，pstack 同名 skill 原样收录，只支持显式调用 `/automated-test-development:in-your-own-words`。
 
 ```
 /automated-test-development:testcase
@@ -68,12 +68,12 @@ Claude Code 插件市场。当前收录两个插件。
 
 ```
 /automated-test-development:config
-testcases/login.md
+testcases/TC-LOGIN-002.md
 ```
 
 ```
 /automated-test-development:steps
-testcases/login.md
+testcases/TC-LOGIN-002.md
 ```
 
 详见 `plugins/automated-test-development/README.md`。

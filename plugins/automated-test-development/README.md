@@ -74,8 +74,8 @@
 
 ## 输出与编号
 
-- 默认写 `testcases/<模块代码小写>.md`，同一模块进同一文件，不同模块分开文件，追加不覆盖。
-- 编号 `TC-<模块代码>-<三位序号>`。输出文件已存在时，新用例从已有最大序号之后续编。
+- 默认写 `testcases/<用例编号>.md`，一条用例一个文件，文件名即用例编号；同编号重转 → 更新该文件。
+- 编号 `TC-<模块代码>-<三位序号>`。新用例的序号避开 `testcases/` 里已有的编号，同模块代码从最大序号之后续编。
 - 共享环境文件放 `testcases/envs/<名称>.md`，用例写一行「引用：<路径>」指向它。引用路径相对于用例文件。
 - 调用者给了输出路径则写到那里，文件不存在则创建。
 
@@ -84,7 +84,7 @@
 在插件根目录运行：
 
 ```bash
-python3 skills/testcase/scripts/validate_cases.py testcases/login.md
+python3 skills/testcase/scripts/validate_cases.py testcases/TC-LOGIN-002.md
 ```
 
 退出码：`0` 全部通过，`1` 存在校验错误，`2` 读取失败。每条错误带用例编号与字段名。测试环境里「引用：」指向的文件必须真实存在，校验脚本会查。校验脚本的行为测试：
@@ -103,7 +103,7 @@ python3 tests/test_validate_steps.py
 
 ```bash
 # 在插件根目录运行校验
-python3 skills/config/scripts/validate_configs.py testcases/configs/TC-LOGIN-002.yaml --cases testcases/login.md
+python3 skills/config/scripts/validate_configs.py testcases/configs/TC-LOGIN-002.yaml --cases testcases/TC-LOGIN-002.md
 ```
 
 输出默认写 `testcases/configs/<用例编号>.<扩展名>`。结构、必填键与命名规则见 `skills/config/templates/config-schema.md`。
@@ -116,7 +116,7 @@ python3 skills/config/scripts/validate_configs.py testcases/configs/TC-LOGIN-002
 
 ```bash
 # 在插件根目录运行校验
-python3 skills/steps/scripts/validate_steps.py testcases/steps/TC-LOGIN-002.md --cases testcases/login.md
+python3 skills/steps/scripts/validate_steps.py testcases/steps/TC-LOGIN-002.md --cases testcases/TC-LOGIN-002.md
 ```
 
 输出默认写 `testcases/steps/<用例编号>.md`，一条用例一份。结构、展开与命令来源规则见 `skills/steps/templates/steps-schema.md`。
