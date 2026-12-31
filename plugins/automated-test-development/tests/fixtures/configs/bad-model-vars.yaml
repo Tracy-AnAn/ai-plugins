@@ -1,0 +1,2 @@
+# 坏样例：缺 overmtu_stat_name 声明（TC-NIC-001 的测试数据与步骤都用到该键）
+min_mtu: 68  # 最小 MTU（规格手册）

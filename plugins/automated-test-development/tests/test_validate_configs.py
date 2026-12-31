@@ -143,6 +143,39 @@ class GlobalListShape(unittest.TestCase):
         self.assertIn("顶层平铺", proc.stderr)
 
 
+class ModelVarClosure(unittest.TestCase):
+    """--model-vars 收型号变量列表：model_var 键要在列表里声明，真值在 profiles/<型号>.yaml。"""
+
+    def test_model_var_keys_closed_pass(self):
+        proc = run_validator(
+            str(CONFIGS / "TC-NIC-001.yaml"),
+            "--steps",
+            str(STEPS / "good-TC-NIC-001.md"),
+            "--cases",
+            str(FIXTURES / "good-nic.md"),
+            "--model-vars",
+            str(CONFIGS / "model-vars.yaml"),
+        )
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertIn("PASS：1 个配置文件", proc.stdout)
+
+    def test_model_var_key_missing_is_reported(self):
+        proc = run_validator(
+            str(CONFIGS / "TC-NIC-001.yaml"),
+            "--steps",
+            str(STEPS / "good-TC-NIC-001.md"),
+            "--cases",
+            str(FIXTURES / "good-nic.md"),
+            "--model-vars",
+            str(CONFIGS / "bad-model-vars.yaml"),
+        )
+        self.assertEqual(proc.returncode, 1, proc.stdout + proc.stderr)
+        report = proc.stderr
+        self.assertIn("不在型号变量列表里", report)
+        fail_lines = [line for line in report.splitlines() if line.startswith("FAIL ")]
+        self.assertEqual(len(fail_lines), 1, report)
+
+
 class ModelVarIgnored(unittest.TestCase):
     """model_var 键的值家在被测型号的变量列表，config 不对账、不要求进 params。"""
 
