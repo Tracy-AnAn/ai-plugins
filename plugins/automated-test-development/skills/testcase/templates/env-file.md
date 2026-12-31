@@ -16,7 +16,7 @@
   - `session`：`cli` 可带，`interactive`（持久交互会话，如 testpmd `-i`）或 `exec`（单次执行），缺省 `exec`。
   - `url`：入口地址；`web` 与 `api` 必带，`cli` 与 `db` 视环境可省。
   - `auth`：可选，认证引用。只写 `env:变量名` 或 `vault:路径`，不写明文；明文不落文件，token 由使用者的环境提供。
-- `vars`：共用环境事实的键值表，可选。键 snake_case，值标量，可带来源注释；待定值写 `null`。步骤文档的环境占位符用 `<vars.<键>>` 引用它（见 steps-schema.md 的占位符一节）。
+- `vars`：共用环境事实的键值表，可选。键 snake_case，值标量，可带来源注释；待定值写 `null`。步骤文档的环境占位符用 `<vars.<键>>` 引用它（见 steps-schema.md 的占位符一节）。vars 是自动化运行时的注入点清单：产物层只定义键、不落具体值，生成的自动化代码把 vars 键转成变量文件或配置项，运行前由用户填值。
 - `driver`：可选，映射。UI 自动化的驱动参数（如 `browser`）。
 
 ## 骨架
