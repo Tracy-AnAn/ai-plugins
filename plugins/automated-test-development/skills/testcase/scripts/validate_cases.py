@@ -26,7 +26,9 @@ AUTH_REF_RE = re.compile(r"^(?:env|vault):\S+$")
 ENTRY_VIA = ("ssh", "local", "serial", "tcp")
 ENTRY_ITEM_KEYS = ("name", "kind", "url", "auth", "via", "session")
 ANGLE_PH_RE = re.compile(r"<([^<>]{1,60})>")
-VAR_PH_RE = re.compile(r"^(var|global_var)\.([a-z][a-z0-9_]*)$")
+VAR_CLASSES = ("var", "global_var", "model_var")
+VAR_PH_RE = re.compile(r"^(" + "|".join(VAR_CLASSES) + r")\.([a-z][a-z0-9_]*)$")
+CLASS_PREFIXES = tuple(f"{cls}." for cls in VAR_CLASSES)
 
 REQUIRED_META = (
     "用例标题",
@@ -199,13 +201,13 @@ def validate_env_machine_block(data: object) -> tuple[list, list]:
     return names, errors
 
 
-def collect_var_placeholders(lines: list) -> tuple[set, set, set]:
-    """从文本行收集值占位符。返回 (var 键集, global_var 键集, 非法占位符集)。
+def collect_var_placeholders(lines: list) -> tuple[dict, set]:
+    """从文本行收集值占位符。返回 (按类键集, 非法占位符集)。
 
+    按类键集是 {类名: 键集}，类名有三种：var、global_var、model_var。
     非法含旧语法 <vars.键>（已废弃）与键不是 snake_case 的类占位符。
     """
-    var_keys: set = set()
-    global_keys: set = set()
+    keys: dict = {cls: set() for cls in VAR_CLASSES}
     bad: set = set()
     for line in lines:
         for inner in ANGLE_PH_RE.findall(line):
@@ -214,13 +216,10 @@ def collect_var_placeholders(lines: list) -> tuple[set, set, set]:
                 continue
             m = VAR_PH_RE.match(inner)
             if m:
-                if m.group(1) == "var":
-                    var_keys.add(m.group(2))
-                else:
-                    global_keys.add(m.group(2))
-            elif inner.startswith(("var.", "global_var.")):
+                keys[m.group(1)].add(m.group(2))
+            elif inner.startswith(CLASS_PREFIXES):
                 bad.add(inner)
-    return var_keys, global_keys, bad
+    return keys, bad
 
 
 def validate_case(label: str, case: dict, seen_ids: dict) -> list:

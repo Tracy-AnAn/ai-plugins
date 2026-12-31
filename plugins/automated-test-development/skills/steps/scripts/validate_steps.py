@@ -5,7 +5,7 @@
 章节齐全、步骤小节与用例操作步骤一一对应且编号连续、每个步骤小节
 恰有一个验证块且断言逐条带通道与等待、前置准备条目带自动化路径
 标注、测试环境引用的文件真实存在，引用的环境文件带机器读块时顺带
-收集入口名并对账（验证通道与自动化入口不得凭空发明），值占位符 <var.键>/<global_var.键> 检查语法（旧 <vars.键> 语法废弃报错）。
+收集入口名并对账（验证通道与自动化入口不得凭空发明），值占位符 <var.键>/<global_var.键>/<model_var.键> 检查语法（旧 <vars.键> 语法废弃报错）。
 给了 case 文件时加对账：case_id、用例标题、所属模块、优先级
 与 case 文件一致，步骤数一致。
 只读、只报告，不修改任何文件。
@@ -278,24 +278,25 @@ def validate_doc(label: str, doc: dict, cases: dict, env_entries: set) -> list:
             f"「{text}」"
         )
 
-    # 值占位符语法：两类 <var.键> 与 <global_var.键>；旧 <vars.键> 语法废弃
+    # 值占位符语法：三类 <var.键>、<global_var.键> 与 <model_var.键>；旧 <vars.键> 语法废弃
     lines_all: list = []
     for section in doc["sections"].values():
         lines_all.extend(section["lines"])
     for sub in doc["substeps"].values():
         lines_all.extend(sub["lines"])
-    _, _, bad_placeholders = collect_var_placeholders(lines_all)
+    _, bad_placeholders = collect_var_placeholders(lines_all)
     for inner in sorted(bad_placeholders):
         if inner.startswith("vars."):
             errors.append(
                 f"{where}: 旧占位符语法「<{inner}>」已废弃：全局变量写 <global_var.键>"
                 "（值在调用者给的全局变量文件，未提供则回填用例 config yaml），"
-                "用例变量写 <var.键>（值在用例 config yaml）"
+                "用例变量写 <var.键>（值在用例 config yaml），"
+                "型号变量写 <model_var.键>（值在被测型号的变量列表）"
             )
         else:
             errors.append(
                 f"{where}: 占位符「<{inner}>」的键必须 snake_case"
-                "（如 <var.mtu_norm>、<global_var.dut_pci_addr>）"
+                "（如 <var.mtu_norm>、<global_var.dut_pci_addr>、<model_var.overmtu_stat_name>）"
             )
 
     nums = sorted(doc["substeps"])

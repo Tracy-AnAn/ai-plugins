@@ -8,6 +8,7 @@
 一致。给了 steps 文档与 case 文件时对账值占位符：<var.键> 必须能在
 本配置 params 取到；<global_var.键> 在提供了全局变量文件时必须在
 文件键里（且不重复写进 params），未提供时必须回填进 params。
+<model_var.键> 不对账（值家在被测型号的变量列表，不进 config）。
 只读、只报告，不修改任何文件。
 退出码：0 全部通过，1 存在校验错误，2 用法或读取失败。
 """
@@ -160,11 +161,14 @@ def main(argv: list | None = None) -> int:
         for case in parsed:
             meta = {n: v for n, v, _ in case["meta"]}
             test_data = case["sections"].get("测试数据", {}).get("lines", [])
-            v_keys, g_keys, bad_ph = collect_var_placeholders(test_data)
+            ph_keys, bad_ph = collect_var_placeholders(test_data)
+            # model_var 键不对账：值家在被测型号的变量列表，不进 config
+            v_keys = ph_keys["var"]
+            g_keys = ph_keys["global_var"]
             for inner in sorted(bad_ph):
                 print(
                     f"FAIL {path}: 非法占位符「<{inner}>」：旧 <vars.键> 语法废弃"
-                    "（全局变量写 <global_var.键>，用例变量写 <var.键>），或类占位符键需 snake_case",
+                    "（全局变量写 <global_var.键>，用例变量写 <var.键>，型号变量写 <model_var.键>），或类占位符键需 snake_case",
                     file=sys.stderr,
                 )
             if bad_ph:
@@ -198,12 +202,15 @@ def main(argv: list | None = None) -> int:
             lines.extend(section["lines"])
         for sub in doc["substeps"].values():
             lines.extend(sub["lines"])
-        v_keys, g_keys, bad_ph = collect_var_placeholders(lines)
+        ph_keys, bad_ph = collect_var_placeholders(lines)
+        # model_var 键不对账：值家在被测型号的变量列表，不进 config
+        v_keys = ph_keys["var"]
+        g_keys = ph_keys["global_var"]
         if bad_ph:
             for inner in sorted(bad_ph):
                 print(
                     f"FAIL {path}: 非法占位符「<{inner}>」：旧 <vars.键> 语法废弃"
-                    "（全局变量写 <global_var.键>，用例变量写 <var.键>），或类占位符键需 snake_case",
+                    "（全局变量写 <global_var.键>，用例变量写 <var.键>，型号变量写 <model_var.键>），或类占位符键需 snake_case",
                     file=sys.stderr,
                 )
             return 1
