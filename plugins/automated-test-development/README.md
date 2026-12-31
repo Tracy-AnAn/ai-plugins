@@ -163,6 +163,7 @@ python3 skills/steps/scripts/validate_steps.py testcases/steps/TC-LOGIN-002.md -
 - `skills/steps/templates/steps-schema.md` — 步骤文档模板，唯一定义处
 - `skills/steps/scripts/validate_steps.py` — 步骤文档校验
 - `skills/in-your-own-words/SKILL.md` — 复述目标，pstack 同名 skill 原样收录
+- `docs/codegen-inputs.md` — 自动化代码生成的输入缺口分析与决策记录
 - `tests/` — 校验脚本的行为测试
 
 ## 许可
