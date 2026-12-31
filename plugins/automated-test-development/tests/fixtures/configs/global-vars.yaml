@@ -1,1 +1,4 @@
-login_url: https://pre.example.com/login  # 来源：环境描述，预发环境登录页
+title: Login test suite global variables
+description: 登录测试的全局变量定义文件，所有登录用例均可引用
+params:
+  login_url: https://pre.example.com/login  # 来源：环境描述，预发环境登录页

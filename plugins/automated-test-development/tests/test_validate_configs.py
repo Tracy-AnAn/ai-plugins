@@ -128,6 +128,21 @@ class GlobalVarResolution(unittest.TestCase):
         self.assertEqual(len(fail_lines), 1, report)
 
 
+class GlobalListShape(unittest.TestCase):
+    """--global-vars 收变量列表结构（title/description/params），扁平结构报用法错误。"""
+
+    def test_flat_file_without_params_is_rejected(self):
+        proc = run_validator(
+            str(CONFIGS / "TC-LOGIN-002.yaml"),
+            "--cases",
+            str(FIXTURES / "good.md"),
+            "--global-vars",
+            str(CONFIGS / "bad-global-flat.yaml"),
+        )
+        self.assertEqual(proc.returncode, 2)
+        self.assertIn("变量列表结构", proc.stderr)
+
+
 class ModelVarIgnored(unittest.TestCase):
     """model_var 键的值家在被测型号的变量列表，config 不对账、不要求进 params。"""
 

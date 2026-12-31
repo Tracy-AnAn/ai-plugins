@@ -11,7 +11,7 @@
 - `title`：用例标题
 - `params`：可参数化取值的键值表，非空。收录 case 测试数据与 steps 步骤文档里的值占位符：`<var.<键>>` 的键全部进 params；`<global_var.<键>>` 的键在未提供全局变量文件时也进 params（提供了 → 值在全局文件里，params 不重复写）
 
-全局变量文件（调用者提供，yaml）：`global_var` 类的值家，键 snake_case，可带来源注释。
+全局变量文件（调用者提供，变量列表结构见 `skills/testcase/templates/var-list.md`）：`global_var` 类的值家，params 键 snake_case，值可写含义说明（运行前换成真值）。
 
 ## 命名与取值
 
