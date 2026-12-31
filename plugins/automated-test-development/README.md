@@ -1,6 +1,6 @@
 # automated-test-development
 
-自动化测试开发插件。当前收录两个 skill：`testcase` 把测试点或测试内容转换成按模板组织的测试用例，输入可以是一段话、一份需求文档，或已有的类用例描述；`in-your-own-words` 让 Claude 用自己的话复述你的目标，是 pstack 插件同名 skill 的原样收录。
+自动化测试开发插件。当前收录三个 skill：`testcase` 把测试点或测试内容转换成按模板组织的测试用例，输入可以是一段话、一份需求文档，或已有的类用例描述；`config` 从用例描述文件提取配置信息，生成该用例的配置文件；`in-your-own-words` 让 Claude 用自己的话复述你的目标，是 pstack 插件同名 skill 的原样收录。
 
 插件自带一份测试用例模板。字段、章节、取值范围只在模板一处定义（`skills/testcase/templates/test-case.md`）。转换结果逐条过脚本校验（`skills/testcase/scripts/validate_cases.py`），零错误才算完成。
 
@@ -90,7 +90,21 @@ python3 skills/testcase/scripts/validate_cases.py testcases/login.md
 
 ```bash
 python3 tests/test_validate_cases.py
+python3 tests/test_validate_configs.py
 ```
+
+## config：用例配置生成
+
+从 case 描述文件里提取可参数化取值，每条用例生成一个配置文件。提取范围：功能规格（最大错误次数、锁定时长）、测试边界（区间端点）、循环次数、取值范围、测试数据里的输入值。只提取 case 里出现的值，键语义命名，每键可带来源注释。
+
+类型 json/yaml/toml 由调用者指定；不指定 → 跟随输出目录已有配置文件的格式惯例，没有先例 → yaml。其他类型报错停止。
+
+```bash
+# 在插件根目录运行校验
+python3 skills/config/scripts/validate_configs.py testcases/configs/TC-LOGIN-002.yaml --cases testcases/login.md
+```
+
+输出默认写 `testcases/configs/<用例编号>.<扩展名>`。结构、必填键与命名规则见 `skills/config/templates/config-schema.md`。
 
 ## in-your-own-words
 
@@ -109,9 +123,10 @@ python3 tests/test_validate_cases.py
 /plugin install automated-test-development@ai-plugins
 ```
 
-安装后显式调用。两个 skill 都设了 `disable-model-invocation`，不自动触发：
+安装后显式调用。三个 skill 都设了 `disable-model-invocation`，不自动触发：
 
 - `/automated-test-development:testcase` — 把测试点或测试内容转成测试用例。
+- `/automated-test-development:config` — 从用例描述文件生成配置文件。
 - `/automated-test-development:in-your-own-words` — 复述目标。
 
 ## 文件
@@ -119,6 +134,9 @@ python3 tests/test_validate_cases.py
 - `skills/testcase/SKILL.md` — 转化规则
 - `skills/testcase/templates/test-case.md` — 用例模板，唯一定义处
 - `skills/testcase/scripts/validate_cases.py` — 输出校验
+- `skills/config/SKILL.md` — 配置提取规则
+- `skills/config/templates/config-schema.md` — 配置结构模板，唯一定义处
+- `skills/config/scripts/validate_configs.py` — 配置校验
 - `skills/in-your-own-words/SKILL.md` — 复述目标，pstack 同名 skill 原样收录
 - `tests/` — 校验脚本的行为测试
 

@@ -1,0 +1,7 @@
+case_id = "TC-LOGIN-001"
+module = "登录"
+title = "已注册用户用正确账号密码登录成功"
+
+[params]
+username = "user01"
+password = "Passw0rd!"

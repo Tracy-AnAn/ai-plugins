@@ -1,0 +1,79 @@
+#!/usr/bin/env python3
+"""validate_configs.py 的行为测试。
+
+走 CLI 公共接口 `python3 validate_configs.py <配置文件>… [--cases <case 文件>…]`，
+断言退出码与报告。报告文本本身就是契约：错误消息带配置路径与键名。
+"""
+from __future__ import annotations
+
+import subprocess
+import sys
+import unittest
+from pathlib import Path
+
+PLUGIN_ROOT = Path(__file__).resolve().parent.parent
+VALIDATOR = PLUGIN_ROOT / "skills" / "config" / "scripts" / "validate_configs.py"
+FIXTURES = Path(__file__).resolve().parent / "fixtures"
+CONFIGS = FIXTURES / "configs"
+
+
+def run_validator(*args: str) -> subprocess.CompletedProcess:
+    return subprocess.run(
+        [sys.executable, str(VALIDATOR), *args],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+    )
+
+
+class GoodConfigsPass(unittest.TestCase):
+    def test_three_formats_pass_cross_check(self):
+        proc = run_validator(
+            str(CONFIGS / "TC-LOGIN-001.json"),
+            str(CONFIGS / "TC-LOGIN-002.yaml"),
+            str(CONFIGS / "TC-LOGIN-001.toml"),
+            "--cases",
+            str(FIXTURES / "good.md"),
+        )
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertIn("PASS：3 个配置文件", proc.stdout)
+
+    def test_without_cases_schema_only(self):
+        proc = run_validator(str(CONFIGS / "TC-LOGIN-002.yaml"))
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertIn("PASS：1 个配置文件", proc.stdout)
+
+
+class BadConfigsFail(unittest.TestCase):
+    def test_each_violation_is_reported(self):
+        proc = run_validator(
+            str(CONFIGS / "bad-missing-params.yaml"),
+            str(CONFIGS / "bad-mismatch.yaml"),
+            str(CONFIGS / "bad-title.yaml"),
+            str(CONFIGS / "bad-unsupported.ini"),
+            str(CONFIGS / "bad-syntax.yaml"),
+            str(CONFIGS / "bad-syntax.json"),
+            "--cases",
+            str(FIXTURES / "good.md"),
+        )
+        self.assertEqual(proc.returncode, 1, proc.stdout + proc.stderr)
+        report = proc.stderr
+        for fragment in (
+            "缺少必填键「params」",
+            "在提供的 case 文件里不存在",
+            "title 与 case 文件不一致",
+            "不支持的配置格式",
+            "解析失败",
+        ):
+            self.assertIn(fragment, report)
+        # 六个问题：缺键、case_id 不存在、title 不一致、格式不支持、yaml 语法、json 语法
+        fail_lines = [line for line in report.splitlines() if line.startswith("FAIL ")]
+        self.assertEqual(len(fail_lines), 6, report)
+
+    def test_missing_file_is_io_error(self):
+        proc = run_validator(str(CONFIGS / "no-such.yaml"))
+        self.assertEqual(proc.returncode, 2)
+
+
+if __name__ == "__main__":
+    unittest.main()
