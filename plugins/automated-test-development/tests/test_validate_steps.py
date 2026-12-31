@@ -52,15 +52,19 @@ class BadDocsFail(unittest.TestCase):
         report = proc.stderr
         for fragment in (
             "缺少字段「来源」",
+            "前置准备 1 没有命令块",
+            "缺「**验证**」块",
+            "必须以「通道：」开头",
+            "不是环境入口名",
             "步骤小节与用例操作步骤不对应",
-            "缺「**验证**」行",
             "缺少章节「清理」",
             "未知章节「附加说明」",
         ):
             self.assertIn(fragment, report)
-        # 五个问题：缺来源、步骤不对应、缺验证、缺清理、未知章节
+        # 八个问题：缺来源、前置无标注、缺验证块、断言缺通道、未知入口、
+        # 步骤不对应、缺清理、未知章节
         fail_lines = [line for line in report.splitlines() if line.startswith("FAIL ")]
-        self.assertEqual(len(fail_lines), 5, report)
+        self.assertEqual(len(fail_lines), 8, report)
 
     def test_missing_file_is_io_error(self):
         proc = run_validator(str(STEPS_DOCS / "no-such.md"))

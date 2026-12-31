@@ -2,8 +2,10 @@
 """校验详细测试步骤文档是否符合 templates/steps-schema.md 的结构契约。
 
 逐份文档检查：一级标题唯一且格式正确、四个必填字段与取值、五个
-章节齐全、步骤小节与用例操作步骤一一对应且编号连续、每个步骤
-小节有「**验证**」行、测试环境引用的文件真实存在。
+章节齐全、步骤小节与用例操作步骤一一对应且编号连续、每个步骤小节
+恰有一个验证块且断言逐条带通道与等待、前置准备条目带自动化路径
+标注、测试环境引用的文件真实存在，引用的环境文件带机器读块时顺带
+收集入口名并对账（验证通道与自动化入口不得凭空发明）。
 给了 case 文件时加对账：case_id、用例标题、所属模块、优先级
 与 case 文件一致，步骤数一致。
 只读、只报告，不修改任何文件。
@@ -22,15 +24,22 @@ sys.path.insert(0, str(PLUGIN_ROOT / "skills" / "testcase" / "scripts"))
 from validate_cases import (  # noqa: E402
     CASE_ID_RE,
     ENUM_META,
+    ITEM_RE,
     META_RE,
     REF_RE,
     SECTION_RE,
     parse_cases,
+    parse_env_machine_block,
+    validate_env_machine_block,
 )
 
 STEPS_HEADING_RE = re.compile(r"^#\s*测试步骤[:：]\s*(\S+)\s*$")
 SUBSTEP_RE = re.compile(r"^###\s*步骤\s*(\d+)")
-VERIFY_RE = re.compile(r"^\*\*验证\*\*[：:]\s*(\S.*)$")
+VERIFY_HEADER_RE = re.compile(r"^\*\*验证\*\*[：:]\s*$")
+CHANNEL_PREFIX_RE = re.compile(r"^通道[：:]\s*(.*)$")
+AUTO_ANN_RE = re.compile(r"^\[自动化[|｜]\s*(\S+?)\]")
+MANUAL_ANN_RE = re.compile(r"^\[人工依赖\]")
+DATA_KEYWORD = "数据"
 
 REQUIRED_META = ("用例标题", "所属模块", "优先级", "来源")
 REQUIRED_SECTIONS = ("测试环境", "前置准备", "详细步骤", "清理", "待确认")
@@ -117,7 +126,79 @@ def parse_steps_doc(text: str) -> tuple[dict | None, list]:
     return doc, errors
 
 
-def validate_doc(label: str, doc: dict, cases: dict) -> list:
+def parse_prep_items(lines: list) -> list:
+    """拆前置准备条目。返回 [(序号, 条目文本, 是否带命令块)]。"""
+    items: list = []
+    cur: int | None = None
+    text = ""
+    has_cmd = False
+    in_fence = False
+    for line in lines:
+        if line.startswith("```"):
+            if not in_fence and cur is not None:
+                has_cmd = True
+            in_fence = not in_fence
+            continue
+        if in_fence:
+            continue
+        m = ITEM_RE.match(line)
+        if not m:
+            continue
+        if cur is not None:
+            items.append((cur, text, has_cmd))
+        cur = int(m.group(1))
+        text = m.group(2)
+        has_cmd = False
+    if cur is not None:
+        items.append((cur, text, has_cmd))
+    return items
+
+
+def gather_env_entries(label: str, doc: dict, text: str) -> tuple[set, list]:
+    """收集步骤文档可见的环境入口名：引用的环境文件 + 文档内联机器读块。
+
+    返回 (入口名集合, 错误列表)。环境文件不存在或引用为 URL 时不收集，
+    存在性错误由 validate_doc 报。
+    """
+    errors: list = []
+    names: set = set()
+    for line in doc["sections"].get("测试环境", {}).get("lines", []):
+        m = REF_RE.match(line)
+        if not m:
+            continue
+        ref = m.group(1)
+        if ref.startswith(("http://", "https://")):
+            continue
+        candidate = Path(ref)
+        if not candidate.is_absolute():
+            candidate = Path(label).parent / ref
+        if not candidate.exists():
+            continue
+        try:
+            env_text = candidate.read_text(encoding="utf-8")
+        except OSError:
+            continue
+        data, block_errors = parse_env_machine_block(env_text)
+        errors.extend(
+            f"{label}: 环境文件「{ref}」机器读块：{err}" for err in block_errors
+        )
+        if data is None:
+            continue
+        entry_names, structure_errors = validate_env_machine_block(data)
+        names.update(entry_names)
+        errors.extend(
+            f"{label}: 环境文件「{ref}」机器读块：{err}" for err in structure_errors
+        )
+    data, block_errors = parse_env_machine_block(text)
+    errors.extend(f"{label}: 内联机器读块：{err}" for err in block_errors)
+    if data is not None:
+        entry_names, structure_errors = validate_env_machine_block(data)
+        names.update(entry_names)
+        errors.extend(f"{label}: 内联机器读块：{err}" for err in structure_errors)
+    return names, errors
+
+
+def validate_doc(label: str, doc: dict, cases: dict, env_entries: set) -> list:
     where = f"{label}:{doc['id']}"
     errors: list = []
 
@@ -173,6 +254,29 @@ def validate_doc(label: str, doc: dict, cases: dict) -> list:
         if not candidate.exists():
             errors.append(f"{where}: 测试环境引用的文件不存在：{ref}")
 
+    # 前置准备：带命令块不用标；不带的必须标注自动化路径
+    for num, text, has_cmd in parse_prep_items(
+        sections.get("前置准备", {}).get("lines", [])
+    ):
+        if has_cmd:
+            continue
+        m = AUTO_ANN_RE.match(text)
+        if m:
+            entry = m.group(1)
+            if entry != DATA_KEYWORD and entry not in env_entries:
+                errors.append(
+                    f"{where}: 前置准备 {num} 的自动化入口「{entry}」不是环境入口名；"
+                    "在环境机器读块的 entries 里定义它，或用「[自动化|数据]」表示纯数据准备"
+                )
+            continue
+        if MANUAL_ANN_RE.match(text):
+            continue
+        errors.append(
+            f"{where}: 前置准备 {num} 没有命令块，"
+            "须标注「[自动化|数据]」「[自动化|<入口名>]」或「[人工依赖]」："
+            f"「{text}」"
+        )
+
     nums = sorted(doc["substeps"])
     if "详细步骤" in sections and not nums:
         errors.append(f"{where}: 详细步骤没有步骤小节")
@@ -180,8 +284,53 @@ def validate_doc(label: str, doc: dict, cases: dict) -> list:
         lines = doc["substeps"][num]["lines"]
         if not lines:
             errors.append(f"{where}: 步骤小节「{num}」为空")
-        elif not any(VERIFY_RE.match(item) for item in lines):
-            errors.append(f"{where}: 步骤小节「{num}」缺「**验证**」行")
+            continue
+        headers = [i for i, item in enumerate(lines) if VERIFY_HEADER_RE.match(item)]
+        if len(headers) != 1:
+            if not headers:
+                errors.append(
+                    f"{where}: 步骤小节「{num}」缺「**验证**」块："
+                    "`**验证**：` 单独成行，断言逐条编号写在下面"
+                )
+            else:
+                errors.append(
+                    f"{where}: 步骤小节「{num}」验证块只能有一个，实际 {len(headers)} 个"
+                )
+            continue
+        split_at = headers[0]
+        if not lines[:split_at]:
+            errors.append(f"{where}: 步骤小节「{num}」缺具体操作，只有验证块")
+        assertions = lines[split_at + 1:]
+        if not assertions:
+            errors.append(f"{where}: 步骤小节「{num}」验证块没有断言条目")
+        seq: list = []
+        for line in assertions:
+            m = ITEM_RE.match(line)
+            if not m:
+                errors.append(
+                    f"{where}: 步骤小节「{num}」验证断言必须是编号行：「{line}」"
+                )
+                continue
+            seq.append(int(m.group(1)))
+            body = m.group(2)
+            cm = CHANNEL_PREFIX_RE.match(body)
+            if not cm:
+                errors.append(
+                    f"{where}: 步骤小节「{num}」验证断言必须以「通道：」开头：「{line}」"
+                )
+                continue
+            channel = cm.group(1).split("；")[0].strip()
+            if "等待" not in body and "默认" not in body:
+                errors.append(
+                    f"{where}: 步骤小节「{num}」验证断言缺「等待：」或「默认」：「{line}」"
+                )
+            if channel and " " not in channel and "/" not in channel and channel not in env_entries:
+                errors.append(
+                    f"{where}: 步骤小节「{num}」验证通道「{channel}」不是环境入口名，"
+                    "也不是命令式通道；在环境机器读块的 entries 里定义它，或改成完整命令"
+                )
+        if seq != list(range(1, len(seq) + 1)):
+            errors.append(f"{where}: 步骤小节「{num}」验证断言编号不连续：{seq}")
 
     if cases:
         case = cases.get(doc["id"])
@@ -261,7 +410,9 @@ def main(argv: list | None = None) -> int:
             if not doc_errors:
                 all_errors.append(f"{path}: 文件里没有步骤文档")
             continue
-        all_errors.extend(validate_doc(str(path), doc, cases))
+        env_entries, entry_errors = gather_env_entries(str(path), doc, text)
+        all_errors.extend(entry_errors)
+        all_errors.extend(validate_doc(str(path), doc, cases, env_entries))
         total += 1
 
     if all_errors:
