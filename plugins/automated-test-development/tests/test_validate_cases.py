@@ -118,16 +118,22 @@ class EnvMachineBlock(unittest.TestCase):
         report = proc.stderr
         for fragment in (
             "kind 为 web，必须有 url",
+            "只有 cli 入口能带 session",
             "不在 web/api/cli/db 之内",
             "入口名「admin-api」重复",
+            "有未知键「host」",
             "必须是引用",
             "不写明文",
+            "必须带 via",
+            "不在 interactive/exec 之内",
+            "待定值写 null",
             "driver 必须是映射",
         ):
             self.assertIn(fragment, report)
-        # 五个问题：web 缺 url、kind 取值、入口重名、auth 明文、driver 非映射
+        # 十个问题：web 缺 url、session 挂在非 cli、kind 取值、入口重名、
+        # 未知键、auth 明文、cli 缺 via、session 取值、vars 待定字符串、driver 非映射
         fail_lines = [line for line in report.splitlines() if line.startswith("FAIL ")]
-        self.assertEqual(len(fail_lines), 5, report)
+        self.assertEqual(len(fail_lines), 10, report)
 
     def test_env_without_block_passes(self):
         with tempfile.TemporaryDirectory() as td:

@@ -23,6 +23,9 @@ REF_RE = re.compile(r"^引用[：:]\s*(\S+)")
 MACHINE_BLOCK_RE = re.compile(r"^```yaml machine[ \t]*\n(.*?)^```[ \t]*$", re.S | re.M)
 ENTRY_KINDS = ("web", "api", "cli", "db")
 AUTH_REF_RE = re.compile(r"^(?:env|vault):\S+$")
+VAR_KEY_RE = re.compile(r"^[a-z][a-z0-9_]*$")
+ENTRY_VIA = ("ssh", "local", "serial", "tcp")
+ENTRY_ITEM_KEYS = ("name", "kind", "url", "auth", "via", "session")
 
 REQUIRED_META = (
     "用例标题",
@@ -141,15 +144,16 @@ def validate_env_machine_block(data: object) -> tuple[list, list]:
     errors: list = []
     names: list = []
     if not isinstance(data, dict):
-        return [], ["机器读块必须是 yaml 映射，顶层只有 entries 与 driver"]
-    unknown = [key for key in data if key not in ("entries", "driver")]
+        return [], ["机器读块必须是 yaml 映射，顶层只有 entries、vars 与 driver"]
+    unknown = [key for key in data if key not in ("entries", "vars", "driver")]
     if unknown:
-        errors.append(f"未知顶层键「{'、'.join(unknown)}」，只有 entries 与 driver")
+        errors.append(f"未知顶层键「{'、'.join(unknown)}」，只有 entries、vars 与 driver")
     entries = data.get("entries")
     if not isinstance(entries, list) or not entries:
         errors.append("entries 必须是非空列表")
         entries = []
     kinds = "/".join(ENTRY_KINDS)
+    vias = "/".join(ENTRY_VIA)
     for i, item in enumerate(entries, start=1):
         if not isinstance(item, dict):
             errors.append(f"entries 第 {i} 项必须是映射")
@@ -161,17 +165,43 @@ def validate_env_machine_block(data: object) -> tuple[list, list]:
             errors.append(f"入口名「{name}」重复")
         else:
             names.append(name)
+        unknown_keys = [key for key in item if key not in ENTRY_ITEM_KEYS]
+        if unknown_keys:
+            errors.append(
+                f"entries 第 {i} 项（{name}）有未知键「{'、'.join(unknown_keys)}」，"
+                f"只有 {'/'.join(ENTRY_ITEM_KEYS)}"
+            )
         kind = item.get("kind")
         if kind not in ENTRY_KINDS:
             errors.append(f"entries 第 {i} 项（{name}）kind「{kind}」不在 {kinds} 之内")
         elif kind in ("web", "api") and not item.get("url"):
             errors.append(f"entries 第 {i} 项（{name}）kind 为 {kind}，必须有 url")
+        via = item.get("via")
+        if kind == "cli" and not via:
+            errors.append(f"entries 第 {i} 项（{name}）kind 为 cli，必须带 via（连接方式：{vias}）")
+        if via is not None and via not in ENTRY_VIA:
+            errors.append(f"entries 第 {i} 项（{name}）via「{via}」不在 {vias} 之内")
+        session = item.get("session")
+        if session is not None and kind != "cli":
+            errors.append(f"entries 第 {i} 项（{name}）只有 cli 入口能带 session")
+        elif session is not None and session not in ("interactive", "exec"):
+            errors.append(f"entries 第 {i} 项（{name}）session「{session}」不在 interactive/exec 之内")
         auth = item.get("auth")
         if auth is not None and not AUTH_REF_RE.match(str(auth)):
             errors.append(
                 f"entries 第 {i} 项（{name}）的 auth「{auth}」必须是引用"
                 "（env:变量名 或 vault:路径），不写明文"
             )
+    vars_map = data.get("vars")
+    if vars_map is not None:
+        if not isinstance(vars_map, dict):
+            errors.append("vars 必须是键值映射")
+        else:
+            for key, value in vars_map.items():
+                if not VAR_KEY_RE.match(str(key)):
+                    errors.append(f"vars 键「{key}」用 snake_case")
+                if isinstance(value, str) and value.startswith("待定"):
+                    errors.append(f"vars 键「{key}」的值以「待定」开头；待定值写 null，说明写进来源注释")
     driver = data.get("driver")
     if driver is not None and not isinstance(driver, dict):
         errors.append("driver 必须是映射")
