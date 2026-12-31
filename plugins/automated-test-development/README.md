@@ -1,10 +1,10 @@
 # automated-test-development
 
-自动化测试开发插件。当前收录四个 skill：`testcase` 把测试点或测试内容转换成按模板组织的测试用例，输入可以是一段话、一份需求文档，或已有的类用例描述；`config` 从用例描述文件提取配置信息，生成该用例的配置文件；`steps` 基于用例生成详细测试步骤文档，含具体操作命令与验证点，可直接照做手工测试；`in-your-own-words` 让 Claude 用自己的话复述你的目标，是 pstack 插件同名 skill 的原样收录。
+自动化测试开发插件。当前收录四个功能 skill：`testcase` 把测试点或测试内容转换成按模板组织的测试用例，输入可以是一段话、一份需求文档，或已有的类用例描述；`config` 从用例描述文件提取配置信息，生成该用例的配置文件；`steps` 基于用例生成详细测试步骤文档，含具体操作命令与验证点，可直接照做手工测试；`in-your-own-words` 让 Claude 用自己的话复述你的目标，是 pstack 插件同名 skill 的原样收录。
 
 插件自带一份测试用例模板。字段、章节、取值范围只在模板一处定义（`skills/testcase/templates/test-case.md`）。转换结果逐条过脚本校验（`skills/testcase/scripts/validate_cases.py`），零错误才算完成。
 
-插件自身的开发与产出物共用一套工程原则，收录在 `PRINCIPLES.md`：pstack 原样收录 23 条（正文未翻译未改写），末节是与本插件流水线的适配对照。
+插件自身的开发与产出物共用一套工程原则：pstack 的 23 条 `principle-*` skill 原样收录在 `skills/principle-*/`（pstack 共 25 条，Kernel Source Evidence、Explain the Number 两条域外不收），只支持显式调用。
 
 ## 它能做什么
 
@@ -140,16 +140,18 @@ python3 skills/steps/scripts/validate_steps.py testcases/steps/TC-LOGIN-002.md -
 /plugin install automated-test-development@ai-plugins
 ```
 
-安装后显式调用。四个 skill 都设了 `disable-model-invocation`，不自动触发：
+安装后显式调用。所有 skill（含 23 条 `principle-*` 原则 skill）都设了 `disable-model-invocation`，不自动触发：
 
 - `/automated-test-development:testcase` — 把测试点或测试内容转成测试用例。
 - `/automated-test-development:config` — 从用例描述文件生成配置文件。
 - `/automated-test-development:steps` — 从用例生成详细测试步骤文档。
 - `/automated-test-development:in-your-own-words` — 复述目标。
 
+23 条工程原则 skill 原样收录自 pstack（`principle-*`），同样显式调用，如 `/automated-test-development:principle-test-behavior-not-implementation`、`/automated-test-development:principle-fix-root-causes`。
+
 ## 文件
 
-- `PRINCIPLES.md` — 工程原则，pstack 原样收录
+- `skills/principle-*/` — 工程原则 skill，pstack 原样收录 23 条
 - `skills/testcase/SKILL.md` — 转化规则
 - `skills/testcase/templates/test-case.md` — 用例模板，唯一定义处
 - `skills/testcase/scripts/validate_cases.py` — 输出校验
