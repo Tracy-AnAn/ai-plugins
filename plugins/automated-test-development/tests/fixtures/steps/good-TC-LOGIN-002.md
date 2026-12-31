@@ -23,7 +23,7 @@
 
 ### 步骤 1（用例步骤 1：打开登录页，用 user01 连续第 1 至 4 次输入错误密码并点击「登录」）
 
-1. 在测试机 Chrome 132 打开登录页 `<vars.login_url>`
+1. 在测试机 Chrome 132 打开登录页 `<global_var.login_url>`
 2. 输入用户名 `user01`、密码 `WrongPw1`，点击「登录」按钮
 3. 重复第 2 步，分别换用 `WrongPw2`、`WrongPw3`、`WrongPw4`，累计 4 次
 

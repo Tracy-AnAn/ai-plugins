@@ -23,9 +23,10 @@ REF_RE = re.compile(r"^引用[：:]\s*(\S+)")
 MACHINE_BLOCK_RE = re.compile(r"^```yaml machine[ \t]*\n(.*?)^```[ \t]*$", re.S | re.M)
 ENTRY_KINDS = ("web", "api", "cli", "db")
 AUTH_REF_RE = re.compile(r"^(?:env|vault):\S+$")
-VAR_KEY_RE = re.compile(r"^[a-z][a-z0-9_]*$")
 ENTRY_VIA = ("ssh", "local", "serial", "tcp")
 ENTRY_ITEM_KEYS = ("name", "kind", "url", "auth", "via", "session")
+ANGLE_PH_RE = re.compile(r"<([^<>]{1,60})>")
+VAR_PH_RE = re.compile(r"^(var|global_var)\.([a-z][a-z0-9_]*)$")
 
 REQUIRED_META = (
     "用例标题",
@@ -144,10 +145,10 @@ def validate_env_machine_block(data: object) -> tuple[list, list]:
     errors: list = []
     names: list = []
     if not isinstance(data, dict):
-        return [], ["机器读块必须是 yaml 映射，顶层只有 entries、vars 与 driver"]
-    unknown = [key for key in data if key not in ("entries", "vars", "driver")]
+        return [], ["机器读块必须是 yaml 映射，顶层只有 entries 与 driver"]
+    unknown = [key for key in data if key not in ("entries", "driver")]
     if unknown:
-        errors.append(f"未知顶层键「{'、'.join(unknown)}」，只有 entries、vars 与 driver")
+        errors.append(f"未知顶层键「{'、'.join(unknown)}」，只有 entries 与 driver")
     entries = data.get("entries")
     if not isinstance(entries, list) or not entries:
         errors.append("entries 必须是非空列表")
@@ -192,20 +193,34 @@ def validate_env_machine_block(data: object) -> tuple[list, list]:
                 f"entries 第 {i} 项（{name}）的 auth「{auth}」必须是引用"
                 "（env:变量名 或 vault:路径），不写明文"
             )
-    vars_map = data.get("vars")
-    if vars_map is not None:
-        if not isinstance(vars_map, dict):
-            errors.append("vars 必须是键值映射")
-        else:
-            for key, value in vars_map.items():
-                if not VAR_KEY_RE.match(str(key)):
-                    errors.append(f"vars 键「{key}」用 snake_case")
-                if isinstance(value, str) and value.startswith("待定"):
-                    errors.append(f"vars 键「{key}」的值以「待定」开头；待定值写 null，说明写进来源注释")
     driver = data.get("driver")
     if driver is not None and not isinstance(driver, dict):
         errors.append("driver 必须是映射")
     return names, errors
+
+
+def collect_var_placeholders(lines: list) -> tuple[set, set, set]:
+    """从文本行收集值占位符。返回 (var 键集, global_var 键集, 非法占位符集)。
+
+    非法含旧语法 <vars.键>（已废弃）与键不是 snake_case 的类占位符。
+    """
+    var_keys: set = set()
+    global_keys: set = set()
+    bad: set = set()
+    for line in lines:
+        for inner in ANGLE_PH_RE.findall(line):
+            if inner.startswith("vars."):
+                bad.add(inner)
+                continue
+            m = VAR_PH_RE.match(inner)
+            if m:
+                if m.group(1) == "var":
+                    var_keys.add(m.group(2))
+                else:
+                    global_keys.add(m.group(2))
+            elif inner.startswith(("var.", "global_var.")):
+                bad.add(inner)
+    return var_keys, global_keys, bad
 
 
 def validate_case(label: str, case: dict, seen_ids: dict) -> list:

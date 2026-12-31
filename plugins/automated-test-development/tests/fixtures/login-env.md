@@ -13,8 +13,6 @@ entries:
     kind: api
     url: https://pre-admin.example.com/api
     auth: env:ADMIN_TOKEN
-vars:
-  login_url: https://pre.example.com/login  # 来源：环境描述，预发环境登录页
 driver:
   browser: chrome
 ```

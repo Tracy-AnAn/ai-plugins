@@ -5,7 +5,7 @@
 章节齐全、步骤小节与用例操作步骤一一对应且编号连续、每个步骤小节
 恰有一个验证块且断言逐条带通道与等待、前置准备条目带自动化路径
 标注、测试环境引用的文件真实存在，引用的环境文件带机器读块时顺带
-收集入口名并对账（验证通道与自动化入口不得凭空发明），环境占位符 <vars.键> 对 vars 对账。
+收集入口名并对账（验证通道与自动化入口不得凭空发明），值占位符 <var.键>/<global_var.键> 检查语法（旧 <vars.键> 语法废弃报错）。
 给了 case 文件时加对账：case_id、用例标题、所属模块、优先级
 与 case 文件一致，步骤数一致。
 只读、只报告，不修改任何文件。
@@ -28,6 +28,7 @@ from validate_cases import (  # noqa: E402
     META_RE,
     REF_RE,
     SECTION_RE,
+    collect_var_placeholders,
     parse_cases,
     parse_env_machine_block,
     validate_env_machine_block,
@@ -40,7 +41,6 @@ CHANNEL_PREFIX_RE = re.compile(r"^通道[：:]\s*(.*)$")
 AUTO_ANN_RE = re.compile(r"^\[自动化[|｜]\s*(\S+?)\]")
 MANUAL_ANN_RE = re.compile(r"^\[人工依赖\]")
 DATA_KEYWORD = "数据"
-VARS_PLACEHOLDER_RE = re.compile(r"<vars\.([a-z0-9_]+)>")
 
 REQUIRED_META = ("用例标题", "所属模块", "优先级", "来源")
 REQUIRED_SECTIONS = ("测试环境", "前置准备", "详细步骤", "清理", "待确认")
@@ -155,15 +155,14 @@ def parse_prep_items(lines: list) -> list:
     return items
 
 
-def gather_env_entries(label: str, doc: dict, text: str) -> tuple[set, dict, list]:
-    """收集步骤文档可见的环境入口名与 vars：引用的环境文件 + 内联机器读块。
+def gather_env_entries(label: str, doc: dict, text: str) -> tuple[set, list]:
+    """收集步骤文档可见的环境入口名：引用的环境文件 + 内联机器读块。
 
-    返回 (入口名集合, vars 键值表, 错误列表)。环境文件不存在或引用为
-    URL 时不收集，存在性错误由 validate_doc 报。
+    返回 (入口名集合, 错误列表)。环境文件不存在或引用为 URL 时不收集，
+    存在性错误由 validate_doc 报。
     """
     errors: list = []
     names: set = set()
-    env_vars: dict = {}
     for line in doc["sections"].get("测试环境", {}).get("lines", []):
         m = REF_RE.match(line)
         if not m:
@@ -191,20 +190,16 @@ def gather_env_entries(label: str, doc: dict, text: str) -> tuple[set, dict, lis
         errors.extend(
             f"{label}: 环境文件「{ref}」机器读块：{err}" for err in structure_errors
         )
-        if isinstance(data.get("vars"), dict):
-            env_vars.update(data["vars"])
     data, block_errors = parse_env_machine_block(text)
     errors.extend(f"{label}: 内联机器读块：{err}" for err in block_errors)
     if data is not None:
         entry_names, structure_errors = validate_env_machine_block(data)
         names.update(entry_names)
         errors.extend(f"{label}: 内联机器读块：{err}" for err in structure_errors)
-        if isinstance(data.get("vars"), dict):
-            env_vars.update(data["vars"])
-    return names, env_vars, errors
+    return names, errors
 
 
-def validate_doc(label: str, doc: dict, cases: dict, env_entries: set, env_vars: dict) -> list:
+def validate_doc(label: str, doc: dict, cases: dict, env_entries: set) -> list:
     where = f"{label}:{doc['id']}"
     errors: list = []
 
@@ -283,25 +278,25 @@ def validate_doc(label: str, doc: dict, cases: dict, env_entries: set, env_vars:
             f"「{text}」"
         )
 
-    # 环境占位符 <vars.键> 必须对上环境机器读块的 vars
+    # 值占位符语法：两类 <var.键> 与 <global_var.键>；旧 <vars.键> 语法废弃
     lines_all: list = []
     for section in doc["sections"].values():
         lines_all.extend(section["lines"])
     for sub in doc["substeps"].values():
         lines_all.extend(sub["lines"])
-    missing_vars = sorted(
-        {
-            key
-            for line in lines_all
-            for key in VARS_PLACEHOLDER_RE.findall(line)
-            if key not in env_vars
-        }
-    )
-    for key in missing_vars:
-        errors.append(
-            f"{where}: 环境占位符「<vars.{key}>」的键不在环境机器读块的 vars 里；"
-            "在环境文件补该键，或改成正文占位符并注明来源"
-        )
+    _, _, bad_placeholders = collect_var_placeholders(lines_all)
+    for inner in sorted(bad_placeholders):
+        if inner.startswith("vars."):
+            errors.append(
+                f"{where}: 旧占位符语法「<{inner}>」已废弃：全局变量写 <global_var.键>"
+                "（值在调用者给的全局变量文件，未提供则回填用例 config yaml），"
+                "用例变量写 <var.键>（值在用例 config yaml）"
+            )
+        else:
+            errors.append(
+                f"{where}: 占位符「<{inner}>」的键必须 snake_case"
+                "（如 <var.mtu_norm>、<global_var.dut_pci_addr>）"
+            )
 
     nums = sorted(doc["substeps"])
     if "详细步骤" in sections and not nums:
@@ -436,9 +431,9 @@ def main(argv: list | None = None) -> int:
             if not doc_errors:
                 all_errors.append(f"{path}: 文件里没有步骤文档")
             continue
-        env_entries, env_vars, entry_errors = gather_env_entries(str(path), doc, text)
+        env_entries, entry_errors = gather_env_entries(str(path), doc, text)
         all_errors.extend(entry_errors)
-        all_errors.extend(validate_doc(str(path), doc, cases, env_entries, env_vars))
+        all_errors.extend(validate_doc(str(path), doc, cases, env_entries))
         total += 1
 
     if all_errors:

@@ -126,7 +126,7 @@ class EnvMachineBlock(unittest.TestCase):
             "不写明文",
             "必须带 via",
             "不在 interactive/exec 之内",
-            "待定值写 null",
+            "未知顶层键「vars」",
             "driver 必须是映射",
         ):
             self.assertIn(fragment, report)
