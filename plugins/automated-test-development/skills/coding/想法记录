@@ -1,0 +1,6 @@
+1. 必须严格校验输入
+	- 需要有case以及对应的step和config
+	- global/model 这两个模块的var列表文件
+	- case的var列表文件
+
+2. 生成时如果发现case/step中使用的var不在var列表文件中，必须报错
