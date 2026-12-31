@@ -60,6 +60,16 @@ def parse_config(text: str, suffix: str) -> tuple[object, str | None]:
         return None, f"解析失败：{exc}"
 
 
+def report_bad_placeholders(path: Path, bad: set) -> None:
+    """非法占位符逐条报错；case 与 steps 两个收集点共用一份消息。"""
+    for inner in sorted(bad):
+        print(
+            f"FAIL {path}: 非法占位符「<{inner}>」：旧 <vars.键> 语法废弃"
+            "（全局变量写 <global_var.键>，用例变量写 <var.键>，型号变量写 <model_var.键>），或类占位符键需 snake_case",
+            file=sys.stderr,
+        )
+
+
 def validate_config(
     label: str,
     data: dict,
@@ -165,13 +175,8 @@ def main(argv: list | None = None) -> int:
             # model_var 键不对账：值家在被测型号的变量列表，不进 config
             v_keys = ph_keys["var"]
             g_keys = ph_keys["global_var"]
-            for inner in sorted(bad_ph):
-                print(
-                    f"FAIL {path}: 非法占位符「<{inner}>」：旧 <vars.键> 语法废弃"
-                    "（全局变量写 <global_var.键>，用例变量写 <var.键>，型号变量写 <model_var.键>），或类占位符键需 snake_case",
-                    file=sys.stderr,
-                )
             if bad_ph:
+                report_bad_placeholders(path, bad_ph)
                 return 1
             cases[case["id"]] = {
                 "title": meta.get("用例标题"),
@@ -207,12 +212,7 @@ def main(argv: list | None = None) -> int:
         v_keys = ph_keys["var"]
         g_keys = ph_keys["global_var"]
         if bad_ph:
-            for inner in sorted(bad_ph):
-                print(
-                    f"FAIL {path}: 非法占位符「<{inner}>」：旧 <vars.键> 语法废弃"
-                    "（全局变量写 <global_var.键>，用例变量写 <var.键>，型号变量写 <model_var.键>），或类占位符键需 snake_case",
-                    file=sys.stderr,
-                )
+            report_bad_placeholders(path, bad_ph)
             return 1
         steps_var_keys.setdefault(doc["id"], set()).update(v_keys)
         steps_global_keys.setdefault(doc["id"], set()).update(g_keys)

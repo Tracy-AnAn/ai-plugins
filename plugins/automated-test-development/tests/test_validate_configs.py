@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import subprocess
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -140,6 +141,62 @@ class ModelVarIgnored(unittest.TestCase):
         )
         self.assertEqual(proc.returncode, 0, proc.stderr)
         self.assertIn("PASS：1 个配置文件", proc.stdout)
+
+
+MINIMAL_CASE_BAD_PH = """# 测试用例：TC-LOGIN-001
+
+- **用例标题**：登录页正常显示
+- **所属模块**：登录
+- **关联需求**：无
+- **用例类型**：功能
+- **优先级**：P3
+- **执行方式**：自动化
+- **前置条件**：无
+
+## 测试环境
+
+无
+
+## 测试数据
+
+超 MTU 丢包计数名 <model_var.Bad-Key>
+
+## 操作步骤
+
+1. 打开登录页
+
+## 预期结果
+
+1. 登录页正常显示
+
+## 后置清理
+
+无
+
+## 备注
+
+无
+"""
+
+
+class BadPlaceholders(unittest.TestCase):
+    """case/steps 里的非法占位符在进对账前拦截，共用一份报错消息。"""
+
+    def test_bad_placeholder_in_case_is_reported(self):
+        with tempfile.TemporaryDirectory() as td:
+            case = Path(td) / "TC-LOGIN-001.md"
+            case.write_text(MINIMAL_CASE_BAD_PH, encoding="utf-8")
+            proc = run_validator(
+                str(CONFIGS / "TC-LOGIN-002.yaml"),
+                "--cases",
+                str(case),
+            )
+        self.assertEqual(proc.returncode, 1, proc.stdout + proc.stderr)
+        report = proc.stderr
+        self.assertIn("非法占位符「<model_var.Bad-Key>」", report)
+        self.assertIn("型号变量写 <model_var.键>", report)
+        fail_lines = [line for line in report.splitlines() if line.startswith("FAIL ")]
+        self.assertEqual(len(fail_lines), 1, report)
 
 
 if __name__ == "__main__":
