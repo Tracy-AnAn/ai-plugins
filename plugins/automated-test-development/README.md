@@ -1,6 +1,6 @@
 # automated-test-development
 
-自动化测试开发插件。当前收录三个 skill：`testcase` 把测试点或测试内容转换成按模板组织的测试用例，输入可以是一段话、一份需求文档，或已有的类用例描述；`config` 从用例描述文件提取配置信息，生成该用例的配置文件；`in-your-own-words` 让 Claude 用自己的话复述你的目标，是 pstack 插件同名 skill 的原样收录。
+自动化测试开发插件。当前收录四个 skill：`testcase` 把测试点或测试内容转换成按模板组织的测试用例，输入可以是一段话、一份需求文档，或已有的类用例描述；`config` 从用例描述文件提取配置信息，生成该用例的配置文件；`steps` 基于用例生成详细测试步骤文档，含具体操作命令与验证点，可直接照做手工测试；`in-your-own-words` 让 Claude 用自己的话复述你的目标，是 pstack 插件同名 skill 的原样收录。
 
 插件自带一份测试用例模板。字段、章节、取值范围只在模板一处定义（`skills/testcase/templates/test-case.md`）。转换结果逐条过脚本校验（`skills/testcase/scripts/validate_cases.py`），零错误才算完成。
 
@@ -92,6 +92,7 @@ python3 skills/testcase/scripts/validate_cases.py testcases/login.md
 ```bash
 python3 tests/test_validate_cases.py
 python3 tests/test_validate_configs.py
+python3 tests/test_validate_steps.py
 ```
 
 ## config：用例配置生成
@@ -106,6 +107,19 @@ python3 skills/config/scripts/validate_configs.py testcases/configs/TC-LOGIN-002
 ```
 
 输出默认写 `testcases/configs/<用例编号>.<扩展名>`。结构、必填键与命名规则见 `skills/config/templates/config-schema.md`。
+
+## steps：详细测试步骤生成
+
+基于 testcase 的用例文件生成详细测试步骤文档，含具体操作命令与验证点，测试人员照文档可直接完成手工测试。配置文件存在 → 参数值用配置里的；不存在 → 用 case 的测试数据值。
+
+命令来源三条优先级：调用者给的命令参考逐字落地；没给 → 通用操作用标准命令并标注「按目标环境核对」；产品特定 CLI 无参考 → 不编造，进待确认章节。前置条件展开成前置准备，后置清理展开成具体命令。用例步骤 N 与文档步骤 N 小节一一对应，每小节一条验证。
+
+```bash
+# 在插件根目录运行校验
+python3 skills/steps/scripts/validate_steps.py testcases/steps/TC-LOGIN-002.md --cases testcases/login.md
+```
+
+输出默认写 `testcases/steps/<用例编号>.md`，一条用例一份。结构、展开与命令来源规则见 `skills/steps/templates/steps-schema.md`。
 
 ## in-your-own-words
 
@@ -124,10 +138,11 @@ python3 skills/config/scripts/validate_configs.py testcases/configs/TC-LOGIN-002
 /plugin install automated-test-development@ai-plugins
 ```
 
-安装后显式调用。三个 skill 都设了 `disable-model-invocation`，不自动触发：
+安装后显式调用。四个 skill 都设了 `disable-model-invocation`，不自动触发：
 
 - `/automated-test-development:testcase` — 把测试点或测试内容转成测试用例。
 - `/automated-test-development:config` — 从用例描述文件生成配置文件。
+- `/automated-test-development:steps` — 从用例生成详细测试步骤文档。
 - `/automated-test-development:in-your-own-words` — 复述目标。
 
 ## 文件
@@ -138,6 +153,9 @@ python3 skills/config/scripts/validate_configs.py testcases/configs/TC-LOGIN-002
 - `skills/config/SKILL.md` — 配置提取规则
 - `skills/config/templates/config-schema.md` — 配置结构模板，唯一定义处
 - `skills/config/scripts/validate_configs.py` — 配置校验
+- `skills/steps/SKILL.md` — 详细步骤生成规则
+- `skills/steps/templates/steps-schema.md` — 步骤文档模板，唯一定义处
+- `skills/steps/scripts/validate_steps.py` — 步骤文档校验
 - `skills/in-your-own-words/SKILL.md` — 复述目标，pstack 同名 skill 原样收录
 - `tests/` — 校验脚本的行为测试
 

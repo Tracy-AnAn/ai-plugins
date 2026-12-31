@@ -12,7 +12,7 @@
     {
       "name": "automated-test-development",
       "source": "./plugins/automated-test-development",
-      "description": "自动化测试开发插件。收录三个 skill：testcase，自带测试用例模板，把一段话里的测试点、需求文档或已有类用例描述转换成按模板组织的测试用例，输出经脚本校验；config，从用例描述文件提取配置信息生成该用例的配置文件，类型 json/yaml/toml 由调用者指定或自动选择；in-your-own-words，来自 pstack 的目标复述 skill。"
+      "description": "自动化测试开发插件。收录四个 skill：testcase，自带测试用例模板，把一段话里的测试点、需求文档或已有类用例描述转换成按模板组织的测试用例，输出经脚本校验；config，从用例描述文件提取配置信息生成该用例的配置文件，类型 json/yaml/toml 由调用者指定或自动选择；steps，基于用例生成详细测试步骤文档，含具体操作命令与验证点，可直接照做手工测试；in-your-own-words，来自 pstack 的目标复述 skill。"
     }
   ]
 }
