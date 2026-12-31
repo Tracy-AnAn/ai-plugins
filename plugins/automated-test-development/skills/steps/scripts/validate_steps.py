@@ -5,7 +5,7 @@
 章节齐全、步骤小节与用例操作步骤一一对应且编号连续、每个步骤小节
 恰有一个验证块且断言逐条带通道与等待、前置准备条目带自动化路径
 标注、测试环境引用的文件真实存在，引用的环境文件带机器读块时顺带
-收集入口名并对账（验证通道与自动化入口不得凭空发明）。
+收集入口名并对账（验证通道与自动化入口不得凭空发明），环境占位符 <vars.键> 对 vars 对账。
 给了 case 文件时加对账：case_id、用例标题、所属模块、优先级
 与 case 文件一致，步骤数一致。
 只读、只报告，不修改任何文件。
@@ -40,6 +40,7 @@ CHANNEL_PREFIX_RE = re.compile(r"^通道[：:]\s*(.*)$")
 AUTO_ANN_RE = re.compile(r"^\[自动化[|｜]\s*(\S+?)\]")
 MANUAL_ANN_RE = re.compile(r"^\[人工依赖\]")
 DATA_KEYWORD = "数据"
+VARS_PLACEHOLDER_RE = re.compile(r"<vars\.([a-z0-9_]+)>")
 
 REQUIRED_META = ("用例标题", "所属模块", "优先级", "来源")
 REQUIRED_SECTIONS = ("测试环境", "前置准备", "详细步骤", "清理", "待确认")
@@ -154,14 +155,15 @@ def parse_prep_items(lines: list) -> list:
     return items
 
 
-def gather_env_entries(label: str, doc: dict, text: str) -> tuple[set, list]:
-    """收集步骤文档可见的环境入口名：引用的环境文件 + 文档内联机器读块。
+def gather_env_entries(label: str, doc: dict, text: str) -> tuple[set, dict, list]:
+    """收集步骤文档可见的环境入口名与 vars：引用的环境文件 + 内联机器读块。
 
-    返回 (入口名集合, 错误列表)。环境文件不存在或引用为 URL 时不收集，
-    存在性错误由 validate_doc 报。
+    返回 (入口名集合, vars 键值表, 错误列表)。环境文件不存在或引用为
+    URL 时不收集，存在性错误由 validate_doc 报。
     """
     errors: list = []
     names: set = set()
+    env_vars: dict = {}
     for line in doc["sections"].get("测试环境", {}).get("lines", []):
         m = REF_RE.match(line)
         if not m:
@@ -189,16 +191,20 @@ def gather_env_entries(label: str, doc: dict, text: str) -> tuple[set, list]:
         errors.extend(
             f"{label}: 环境文件「{ref}」机器读块：{err}" for err in structure_errors
         )
+        if isinstance(data.get("vars"), dict):
+            env_vars.update(data["vars"])
     data, block_errors = parse_env_machine_block(text)
     errors.extend(f"{label}: 内联机器读块：{err}" for err in block_errors)
     if data is not None:
         entry_names, structure_errors = validate_env_machine_block(data)
         names.update(entry_names)
         errors.extend(f"{label}: 内联机器读块：{err}" for err in structure_errors)
-    return names, errors
+        if isinstance(data.get("vars"), dict):
+            env_vars.update(data["vars"])
+    return names, env_vars, errors
 
 
-def validate_doc(label: str, doc: dict, cases: dict, env_entries: set) -> list:
+def validate_doc(label: str, doc: dict, cases: dict, env_entries: set, env_vars: dict) -> list:
     where = f"{label}:{doc['id']}"
     errors: list = []
 
@@ -275,6 +281,26 @@ def validate_doc(label: str, doc: dict, cases: dict, env_entries: set) -> list:
             f"{where}: 前置准备 {num} 没有命令块，"
             "须标注「[自动化|数据]」「[自动化|<入口名>]」或「[人工依赖]」："
             f"「{text}」"
+        )
+
+    # 环境占位符 <vars.键> 必须对上环境机器读块的 vars
+    lines_all: list = []
+    for section in doc["sections"].values():
+        lines_all.extend(section["lines"])
+    for sub in doc["substeps"].values():
+        lines_all.extend(sub["lines"])
+    missing_vars = sorted(
+        {
+            key
+            for line in lines_all
+            for key in VARS_PLACEHOLDER_RE.findall(line)
+            if key not in env_vars
+        }
+    )
+    for key in missing_vars:
+        errors.append(
+            f"{where}: 环境占位符「<vars.{key}>」的键不在环境机器读块的 vars 里；"
+            "在环境文件补该键，或改成正文占位符并注明来源"
         )
 
     nums = sorted(doc["substeps"])
@@ -410,9 +436,9 @@ def main(argv: list | None = None) -> int:
             if not doc_errors:
                 all_errors.append(f"{path}: 文件里没有步骤文档")
             continue
-        env_entries, entry_errors = gather_env_entries(str(path), doc, text)
+        env_entries, env_vars, entry_errors = gather_env_entries(str(path), doc, text)
         all_errors.extend(entry_errors)
-        all_errors.extend(validate_doc(str(path), doc, cases, env_entries))
+        all_errors.extend(validate_doc(str(path), doc, cases, env_entries, env_vars))
         total += 1
 
     if all_errors:

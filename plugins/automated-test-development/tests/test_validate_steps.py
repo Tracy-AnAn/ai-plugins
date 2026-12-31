@@ -56,15 +56,16 @@ class BadDocsFail(unittest.TestCase):
             "缺「**验证**」块",
             "必须以「通道：」开头",
             "不是环境入口名",
+            "的键不在环境机器读块的 vars 里",
             "步骤小节与用例操作步骤不对应",
             "缺少章节「清理」",
             "未知章节「附加说明」",
         ):
             self.assertIn(fragment, report)
-        # 八个问题：缺来源、前置无标注、缺验证块、断言缺通道、未知入口、
-        # 步骤不对应、缺清理、未知章节
+        # 九个问题：缺来源、前置无标注、缺验证块、断言缺通道、未知入口、
+        # 环境占位符无 vars 键、步骤不对应、缺清理、未知章节
         fail_lines = [line for line in report.splitlines() if line.startswith("FAIL ")]
-        self.assertEqual(len(fail_lines), 8, report)
+        self.assertEqual(len(fail_lines), 9, report)
 
     def test_missing_file_is_io_error(self):
         proc = run_validator(str(STEPS_DOCS / "no-such.md"))
