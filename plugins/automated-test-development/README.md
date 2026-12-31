@@ -1,6 +1,6 @@
 # automated-test-development
 
-自动化测试开发插件。当前收录四个功能 skill：`testcase` 把测试点或测试内容转换成按模板组织的测试用例，输入可以是一段话、一份需求文档，或已有的类用例描述；`config` 从用例描述文件提取配置信息，生成该用例的配置文件；`steps` 基于用例生成详细测试步骤文档，含具体操作命令与验证点，可直接照做手工测试；`in-your-own-words` 让 Claude 用自己的话复述你的目标，是 pstack 插件同名 skill 的原样收录。
+自动化测试开发插件。当前收录五个功能 skill：`testcase` 把测试点或测试内容转换成按模板组织的测试用例，输入可以是一段话、一份需求文档，或已有的类用例描述；`config` 从用例描述文件提取配置信息，生成该用例的配置文件；`steps` 基于用例生成详细测试步骤文档，含具体操作命令与验证点，可直接照做手工测试；`coding` 以三段产物为输入生成 Robot Framework 代码，输入闭合校验与机器验收；`in-your-own-words` 让 Claude 用自己的话复述你的目标，是 pstack 插件同名 skill 的原样收录。
 
 插件自带一份测试用例模板。字段、章节、取值范围只在模板一处定义（`skills/testcase/templates/test-case.md`）。转换结果逐条过脚本校验（`skills/testcase/scripts/validate_cases.py`），零错误才算完成。
 
@@ -146,6 +146,7 @@ python3 skills/steps/scripts/validate_steps.py testcases/steps/TC-LOGIN-002.md -
 - `/automated-test-development:testcase` — 把测试点或测试内容转成测试用例。
 - `/automated-test-development:config` — 从用例描述文件生成配置文件。
 - `/automated-test-development:steps` — 从用例生成详细测试步骤文档。
+- `/automated-test-development:code` — 以三段产物生成自动化测试代码。
 - `/automated-test-development:in-your-own-words` — 复述目标。
 
 23 条工程原则 skill 原样收录自 pstack（`principle-*`），同样显式调用，如 `/automated-test-development:principle-test-behavior-not-implementation`、`/automated-test-development:principle-fix-root-causes`。
@@ -164,6 +165,9 @@ python3 skills/steps/scripts/validate_steps.py testcases/steps/TC-LOGIN-002.md -
 - `skills/steps/SKILL.md` — 详细步骤生成规则
 - `skills/steps/templates/steps-schema.md` — 步骤文档模板，唯一定义处
 - `skills/steps/scripts/validate_steps.py` — 步骤文档校验
+- `skills/coding/SKILL.md` — 代码生成规则与目标仓库发现表
+- `skills/coding/scripts/validate_inputs.py` — 输入闸（五件套在位 + 串三个校验器）
+- `skills/coding/scripts/validate_code.py` — 生成代码的结构对账
 - `skills/in-your-own-words/SKILL.md` — 复述目标，pstack 同名 skill 原样收录
 - `docs/codegen-inputs.md` — 自动化代码生成的输入缺口分析与决策记录
 - `tests/` — 校验脚本的行为测试

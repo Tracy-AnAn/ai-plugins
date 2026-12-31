@@ -8,15 +8,15 @@
 - 文件头注释写标题与用途；每个键上方一行注释写含义说明。
 - 键 snake_case 语义命名。生成阶段值可写占位或说明；复制成运行副本前全部换成真值。
 - 两类列表同一形状，职责不同：
-  - 全局变量列表：一套测试一份（默认 `testcases/global-vars.yaml`），承载 `<global_var.<键>>` 的键——环境事实与全局规格值（如 `dut_ip`、`nic_model`）。运行副本 `envs/<测试床名>.yml`，一份测试床一份，复制后填真值。
+  - 全局变量列表：一套测试一份（默认 `testcases/global-vars.yaml`），承载 `<global_var.<键>>` 的键——环境事实与全局规格值（如 `dut_ip`、`nic_model`）。运行副本 `envs/<测试床名>.yaml`，一份测试床一份，复制后填真值。
   - 型号变量列表：同样一套测试一份（默认 `testcases/model-vars.yaml`），声明本套件支持的 `<model_var.<键>>` 键——随被测型号变化的取值（如 `mtu_drop_stat_name`、`min_mtu`）。运行副本 `profiles/<型号>.yaml`，文件名与全局键 `nic_model` 的值对应，一个型号一份；真值来自规格手册与实际输出核对。
-- 运行时加载两份副本：`--variablefile envs/<床名>.yml --variablefile profiles/<型号>.yaml`，平铺合并，用例里直接 `${键}` 取值。
+- 运行时加载两份副本：`--variablefile envs/<床名>.yaml --variablefile profiles/<型号>.yaml`，平铺合并，用例里直接 `${键}` 取值。
 
 ## 骨架（全局，testcases/global-vars.yaml）
 
 ```yaml
 # DPDK 自动化测试全局变量模板
-# 复制为 envs/<测试床名>.yml，填入真实值，运行时用 --variablefile 指定
+# 复制为 envs/<测试床名>.yaml，填入真实值，运行时用 --variablefile 指定
 # 变量名必须顶层平铺；列表顺序两端必须一一对应
 
 # DPDK 源码目录（DUT 服务器上的路径）
@@ -45,7 +45,7 @@ nic_model: model-a
 
 ```yaml
 # 型号变量声明模板（一份测试一份，声明本套件用到的 model_var 键）
-# 复制为 profiles/<型号>.yaml，文件名与 envs/<床名>.yml 里 nic_model 的值对应
+# 复制为 profiles/<型号>.yaml，文件名与 envs/<床名>.yaml 里 nic_model 的值对应
 # 数值来源是网卡规格手册与实际输出核对；变量名必须顶层平铺
 
 # 最小 MTU 值（规格手册）

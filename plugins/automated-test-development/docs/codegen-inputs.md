@@ -142,3 +142,5 @@ driver:
 **后续修订（变量列表）**：全局与型号变量获得承载文件——变量列表（结构唯一定义在 `skills/testcase/templates/var-list.md`）。`testcases/global-vars.yaml` 与 `testcases/model-vars.yaml` 都是一套测试一份：全局列表承载 `global_var` 键；型号列表只声明本套件支持的 `model_var` 键——修正上文「值家在被测型号的变量列表」的表述。testcase 与 steps 的规则收口为「提供列表 → 选键优先复用已有键，不新造同义键；缺合适的键或未提供 → 补进列表并在回复报告」。`validate_configs --global-vars` 收列表结构对账，一处值家不拆两份文件。
 
 **后续修订（变量列表平铺化）**：变量列表从 title/description/params 壳改为**顶层平铺**、含义写键上方注释、标题写文件头注释。决定性事实来自真实运行工程：列表的运行副本就是 robot 的 `--variablefile` 输入——全局列表复制成 `envs/<测试床名>.yml`（一份测试床一份，填真值），型号列表复制成 `profiles/<型号>.yaml`（文件名对全局键 `nic_model` 的值，一个型号一份，真值来自规格手册），运行时两份一并 `--variablefile` 平铺加载，用例里 `${键}` 直取；包壳会让用例取不到值。`validate_configs --global-vars` 随之改回平铺键集，params 壳报用法错误。
+
+**后续修订（第四段 v1 落地）**：coding skill 落地——输入闸 `validate_inputs.py`（五件套在位 + 串三个校验器 + `--model-vars` 闭合），生成侧把每用例 config 的 params 摊平成 `vars/<编号>.yaml`（顶层平铺，robot `--variablefile` 直载，config 本身不动），产出 `suites/<编号>.robot` 一用例一文件，验收 `validate_code.py`（恰一测试、编号与优先级在位、`${键}` 对三份变量文件闭合、resource 引用在位，可选 dryrun）。全库统一 yaml 后缀；落点按发现表扫描目标仓库，歧义即问。开发过程按 Feature 流程（设计-委派-复核），映射契约进 SKILL.md 的 brief 要点。
