@@ -1,0 +1,5 @@
+case_id: TC-LOGIN-002
+module: 登录
+title: 连续输错密码五次账号锁定三十分钟
+params:
+  lock_duration_minutes: "待定（以产品规格为准）"

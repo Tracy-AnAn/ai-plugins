@@ -3,7 +3,8 @@
 
 逐个配置文件检查：类型在支持范围内（json/yaml/toml）、文件可解析、
 四个必填键齐全（case_id/module/title/params）、params 是非空映射、
-没有多余顶层键。给了 case 文件时加对账：case_id 存在，title 与
+没有多余顶层键、待定值写 null（「待定」字符串占位报错）。
+给了 case 文件时加对账：case_id 存在，title 与
 module 和 case 文件一致。
 只读、只报告，不修改任何文件。
 退出码：0 全部通过，1 存在校验错误，2 用法或读取失败。
@@ -69,6 +70,14 @@ def validate_config(label: str, data: dict, cases: dict) -> list:
             errors.append(f"{where}: params 必须是键值映射")
         elif not params:
             errors.append(f"{where}: params 为空；提取不到配置项的用例不应生成配置文件")
+        else:
+            for key, value in params.items():
+                if isinstance(value, str) and value.startswith("待定"):
+                    short = value[:16] + ("…" if len(value) > 16 else "")
+                    errors.append(
+                        f"{where}: params 键「{key}」的值「{short}」以「待定」开头；"
+                        "待定值写 null（toml 无 null 则省略该键），说明写进来源注释"
+                    )
     if cases:
         case_id = data.get("case_id")
         if case_id is not None:

@@ -15,6 +15,7 @@
 
 - 键名 snake_case 语义命名：`max_failed_attempts`、`lock_duration_minutes`、`username_min_length`。
 - 值用 case 原值：数字、字符串、布尔、数组或对象。范围用 `[min, max]` 数组；循环次数是数字；边界值单独成键。
+- 待定的取值写 `null`（json/yaml 原生支持；toml 无 null，待定键省略并在来源注释里说明），不用「待定（…）」字符串占位——生成代码要能机器区分「值」与「占位」。
 - 每键可带来源注释（yaml/toml 支持，json 省略）：
 
 ```yaml

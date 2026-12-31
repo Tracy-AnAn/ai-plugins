@@ -53,6 +53,7 @@ class BadConfigsFail(unittest.TestCase):
             str(CONFIGS / "bad-unsupported.ini"),
             str(CONFIGS / "bad-syntax.yaml"),
             str(CONFIGS / "bad-syntax.json"),
+            str(CONFIGS / "bad-pending.yaml"),
             "--cases",
             str(FIXTURES / "good.md"),
         )
@@ -64,11 +65,12 @@ class BadConfigsFail(unittest.TestCase):
             "title 与 case 文件不一致",
             "不支持的配置格式",
             "解析失败",
+            "以「待定」开头",
         ):
             self.assertIn(fragment, report)
-        # 六个问题：缺键、case_id 不存在、title 不一致、格式不支持、yaml 语法、json 语法
+        # 七个问题：缺键、case_id 不存在、title 不一致、格式不支持、yaml 语法、json 语法、待定字符串占位
         fail_lines = [line for line in report.splitlines() if line.startswith("FAIL ")]
-        self.assertEqual(len(fail_lines), 6, report)
+        self.assertEqual(len(fail_lines), 7, report)
 
     def test_missing_file_is_io_error(self):
         proc = run_validator(str(CONFIGS / "no-such.yaml"))
