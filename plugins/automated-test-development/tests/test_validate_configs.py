@@ -129,18 +129,18 @@ class GlobalVarResolution(unittest.TestCase):
 
 
 class GlobalListShape(unittest.TestCase):
-    """--global-vars 收变量列表结构（title/description/params），扁平结构报用法错误。"""
+    """--global-vars 收顶层平铺的变量列表；params 壳（robot 取不到值）报用法错误。"""
 
-    def test_flat_file_without_params_is_rejected(self):
+    def test_params_shell_is_rejected(self):
         proc = run_validator(
             str(CONFIGS / "TC-LOGIN-002.yaml"),
             "--cases",
             str(FIXTURES / "good.md"),
             "--global-vars",
-            str(CONFIGS / "bad-global-flat.yaml"),
+            str(CONFIGS / "bad-global-shell.yaml"),
         )
         self.assertEqual(proc.returncode, 2)
-        self.assertIn("变量列表结构", proc.stderr)
+        self.assertIn("顶层平铺", proc.stderr)
 
 
 class ModelVarIgnored(unittest.TestCase):

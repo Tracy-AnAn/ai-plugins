@@ -8,8 +8,8 @@
 一致。给了 steps 文档与 case 文件时对账值占位符：<var.键> 必须能在
 本配置 params 取到；<global_var.键> 在提供了全局变量文件时必须在
 文件键里（且不重复写进 params），未提供时必须回填进 params。
-全局变量文件为变量列表结构（title/description/params，键在 params，
-结构见 skills/testcase/templates/var-list.md）。
+全局变量文件为变量列表结构（键顶层平铺，不包 params 壳——列表的运行副本
+由 robot --variablefile 加载，结构见 skills/testcase/templates/var-list.md）。
 <model_var.键> 不对账（值家在被测型号的变量列表，不进 config）。
 只读、只报告，不修改任何文件。
 退出码：0 全部通过，1 存在校验错误，2 用法或读取失败。
@@ -235,19 +235,18 @@ def main(argv: list | None = None) -> int:
         except yaml.YAMLError as exc:
             print(f"解析失败：{path}: {exc}", file=sys.stderr)
             return 2
-        if not isinstance(gdata, dict):
-            print(f"全局变量文件必须是变量列表结构：{path}", file=sys.stderr)
+        if not isinstance(gdata, dict) or not gdata:
+            print(f"全局变量文件必须是顶层平铺的键值映射：{path}", file=sys.stderr)
             return 2
-        unknown_top = [key for key in gdata if key not in ("title", "description", "params")]
-        gparams = gdata.get("params")
-        if unknown_top or not isinstance(gparams, dict) or not gparams:
+        if "params" in gdata and isinstance(gdata["params"], dict):
             print(
-                "全局变量文件必须是变量列表结构：顶层只有 title/description/params 且 params 非空"
-                f"（结构见 skills/testcase/templates/var-list.md）：{path}",
+                "全局变量文件必须顶层平铺，不要包 params 壳"
+                "（列表的运行副本由 robot --variablefile 加载，壳会让用例取不到值，"
+                f"结构见 skills/testcase/templates/var-list.md）：{path}",
                 file=sys.stderr,
             )
             return 2
-        global_file_keys = set(gparams)
+        global_file_keys = set(gdata)
 
     all_errors: list = []
     total = 0

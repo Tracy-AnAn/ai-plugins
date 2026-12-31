@@ -1,0 +1,5 @@
+# 说明这是 params 壳结构：列表的运行副本由 robot --variablefile 加载，壳会让用例取不到值
+title: Login test suite global variables
+description: 登录测试的全局变量定义文件
+params:
+  login_url: "登录页地址"
