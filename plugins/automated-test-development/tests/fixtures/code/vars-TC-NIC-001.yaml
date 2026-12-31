@@ -1,0 +1,3 @@
+# TC-NIC-001 的用例变量：摊平自 testcases/configs/TC-NIC-001.yaml 的 params
+mtu_norm: 1500
+frame_overmtu: 1522
