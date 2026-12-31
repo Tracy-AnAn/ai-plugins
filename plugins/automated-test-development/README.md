@@ -4,6 +4,8 @@
 
 插件自带一份测试用例模板。字段、章节、取值范围只在模板一处定义（`skills/testcase/templates/test-case.md`）。转换结果逐条过脚本校验（`skills/testcase/scripts/validate_cases.py`），零错误才算完成。
 
+插件自身的开发与产出物共用一套工程原则，收录在 `PRINCIPLES.md`：pstack 原样收录 23 条（正文未翻译未改写），末节是与本插件流水线的适配对照。
+
 ## 它能做什么
 
 输入接受三种形态：
@@ -147,6 +149,7 @@ python3 skills/steps/scripts/validate_steps.py testcases/steps/TC-LOGIN-002.md -
 
 ## 文件
 
+- `PRINCIPLES.md` — 工程原则，pstack 原样收录
 - `skills/testcase/SKILL.md` — 转化规则
 - `skills/testcase/templates/test-case.md` — 用例模板，唯一定义处
 - `skills/testcase/scripts/validate_cases.py` — 输出校验
