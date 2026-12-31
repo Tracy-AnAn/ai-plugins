@@ -3,7 +3,7 @@
 
 逐条用例检查：一级标题格式、编号格式与全局唯一、七个必备字段与取值、
 六个章节齐全、操作步骤与预期结果连续编号且条数一致、测试环境引用的
-文件真实存在。
+文件真实存在，引用的环境文件带机器读块时顺带检查块结构与取值。
 只读、只报告，不修改任何文件。
 退出码：0 全部通过，1 存在校验错误，2 用法或读取失败。
 """
@@ -20,6 +20,9 @@ META_RE = re.compile(r"^- \*\*(.+?)\*\*[：:]\s*(.*)$")
 SECTION_RE = re.compile(r"^##\s+(.+?)\s*$")
 ITEM_RE = re.compile(r"^(\d+)[.、]\s*(\S.*)$")
 REF_RE = re.compile(r"^引用[：:]\s*(\S+)")
+MACHINE_BLOCK_RE = re.compile(r"^```yaml machine[ \t]*\n(.*?)^```[ \t]*$", re.S | re.M)
+ENTRY_KINDS = ("web", "api", "cli", "db")
+AUTH_REF_RE = re.compile(r"^(?:env|vault):\S+$")
 
 REQUIRED_META = (
     "用例标题",
@@ -113,6 +116,68 @@ def parse_cases(text: str) -> tuple[list, list]:
     return cases, errors
 
 
+def parse_env_machine_block(text: str) -> tuple[object, list]:
+    """从环境文件文本提取机器读块。返回 (数据, 错误)。无块 → (None, [])。"""
+    blocks = MACHINE_BLOCK_RE.findall(text)
+    if not blocks:
+        return None, []
+    if len(blocks) > 1:
+        return None, [f"机器读块只能有一个，实际有 {len(blocks)} 个"]
+    try:
+        import yaml  # 只有带机器读块才需要；缺库明确报错
+    except ImportError:
+        return None, ["解析机器读块需要 PyYAML（import yaml 失败）"]
+    try:
+        data = yaml.safe_load(blocks[0])
+    except yaml.YAMLError as exc:
+        return None, [f"机器读块不是合法 yaml：{exc}"]
+    if data is None:
+        return None, ["机器读块内容为空"]
+    return data, []
+
+
+def validate_env_machine_block(data: object) -> tuple[list, list]:
+    """校验机器读块结构与取值。返回 (入口名列表, 错误列表)。"""
+    errors: list = []
+    names: list = []
+    if not isinstance(data, dict):
+        return [], ["机器读块必须是 yaml 映射，顶层只有 entries 与 driver"]
+    unknown = [key for key in data if key not in ("entries", "driver")]
+    if unknown:
+        errors.append(f"未知顶层键「{'、'.join(unknown)}」，只有 entries 与 driver")
+    entries = data.get("entries")
+    if not isinstance(entries, list) or not entries:
+        errors.append("entries 必须是非空列表")
+        entries = []
+    kinds = "/".join(ENTRY_KINDS)
+    for i, item in enumerate(entries, start=1):
+        if not isinstance(item, dict):
+            errors.append(f"entries 第 {i} 项必须是映射")
+            continue
+        name = item.get("name")
+        if not name or not isinstance(name, str):
+            errors.append(f"entries 第 {i} 项缺 name")
+        elif name in names:
+            errors.append(f"入口名「{name}」重复")
+        else:
+            names.append(name)
+        kind = item.get("kind")
+        if kind not in ENTRY_KINDS:
+            errors.append(f"entries 第 {i} 项（{name}）kind「{kind}」不在 {kinds} 之内")
+        elif kind in ("web", "api") and not item.get("url"):
+            errors.append(f"entries 第 {i} 项（{name}）kind 为 {kind}，必须有 url")
+        auth = item.get("auth")
+        if auth is not None and not AUTH_REF_RE.match(str(auth)):
+            errors.append(
+                f"entries 第 {i} 项（{name}）的 auth「{auth}」必须是引用"
+                "（env:变量名 或 vault:路径），不写明文"
+            )
+    driver = data.get("driver")
+    if driver is not None and not isinstance(driver, dict):
+        errors.append("driver 必须是映射")
+    return names, errors
+
+
 def validate_case(label: str, case: dict, seen_ids: dict) -> list:
     where = f"{label}:{case['id']}"
     errors: list = []
@@ -160,7 +225,7 @@ def validate_case(label: str, case: dict, seen_ids: dict) -> list:
         if name in sections and not sections[name]["lines"]:
             errors.append(f"{where}: 章节「{name}」为空；无内容写「无」")
 
-    # 测试环境的「引用：<路径>」必须指向真实存在的文件
+    # 测试环境的「引用：<路径>」必须指向真实存在的文件；文件带机器读块时顺带查块结构
     for line in sections.get("测试环境", {}).get("lines", []):
         m = REF_RE.match(line)
         if not m:
@@ -173,6 +238,21 @@ def validate_case(label: str, case: dict, seen_ids: dict) -> list:
             candidate = Path(label).parent / ref
         if not candidate.exists():
             errors.append(f"{where}: 测试环境引用的文件不存在：{ref}")
+            continue
+        try:
+            env_text = candidate.read_text(encoding="utf-8")
+        except OSError:
+            continue
+        data, block_errors = parse_env_machine_block(env_text)
+        if block_errors or data is None:
+            errors.extend(
+                f"{where}: 测试环境文件「{ref}」机器读块：{err}" for err in block_errors
+            )
+            continue
+        _, structure_errors = validate_env_machine_block(data)
+        errors.extend(
+            f"{where}: 测试环境文件「{ref}」机器读块：{err}" for err in structure_errors
+        )
 
     steps = [num for num, _, _ in sections.get("操作步骤", {}).get("items", [])]
     expected = [num for num, _, _ in sections.get("预期结果", {}).get("items", [])]

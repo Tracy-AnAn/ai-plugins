@@ -18,6 +18,41 @@ VALIDATOR = (
 )
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 
+MINIMAL_CASE = """# 测试用例：TC-LOGIN-001
+
+- **用例标题**：登录页正常显示
+- **所属模块**：登录
+- **关联需求**：无
+- **用例类型**：功能
+- **优先级**：P3
+- **执行方式**：自动化
+- **前置条件**：无
+
+## 测试环境
+
+引用：{ref}
+
+## 测试数据
+
+无
+
+## 操作步骤
+
+1. 打开登录页
+
+## 预期结果
+
+1. 登录页正常显示
+
+## 后置清理
+
+无
+
+## 备注
+
+无
+"""
+
 
 def run_validator(*files: str) -> subprocess.CompletedProcess:
     return subprocess.run(
@@ -72,6 +107,37 @@ class BadFileFails(unittest.TestCase):
             proc = run_validator(str(empty))
             self.assertEqual(proc.returncode, 1)
             self.assertIn("没有用例", proc.stderr)
+
+
+class EnvMachineBlock(unittest.TestCase):
+    """环境机器读块：无块合法，有块查结构，坏结构逐条报。"""
+
+    def test_bad_block_structure_is_reported(self):
+        proc = run_validator(str(FIXTURES / "bad-env-ref.md"))
+        self.assertEqual(proc.returncode, 1, proc.stdout + proc.stderr)
+        report = proc.stderr
+        for fragment in (
+            "kind 为 web，必须有 url",
+            "不在 web/api/cli/db 之内",
+            "入口名「admin-api」重复",
+            "必须是引用",
+            "不写明文",
+            "driver 必须是映射",
+        ):
+            self.assertIn(fragment, report)
+        # 五个问题：web 缺 url、kind 取值、入口重名、auth 明文、driver 非映射
+        fail_lines = [line for line in report.splitlines() if line.startswith("FAIL ")]
+        self.assertEqual(len(fail_lines), 5, report)
+
+    def test_env_without_block_passes(self):
+        with tempfile.TemporaryDirectory() as td:
+            env = Path(td) / "plain-env.md"
+            env.write_text("# 纯人读环境\n\n- 只有拓扑描述\n", encoding="utf-8")
+            case = Path(td) / "TC-LOGIN-001.md"
+            case.write_text(MINIMAL_CASE.format(ref="plain-env.md"), encoding="utf-8")
+            proc = run_validator(str(case))
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            self.assertIn("PASS：1 条用例", proc.stdout)
 
 
 if __name__ == "__main__":

@@ -78,7 +78,7 @@
 
 - 默认写 `testcases/<用例编号>.md`，一条用例一个文件，文件名即用例编号；同编号重转 → 更新该文件。
 - 编号 `TC-<模块代码>-<三位序号>`。新用例的序号避开 `testcases/` 里已有的编号，同模块代码从最大序号之后续编。
-- 共享环境文件放 `testcases/envs/<名称>.md`，用例写一行「引用：<路径>」指向它。引用路径相对于用例文件。
+- 共享环境文件放 `testcases/envs/<名称>.md`，用例写一行「引用：<路径>」指向它。引用路径相对于用例文件。环境文件可带机器读块（`entries` 入口清单与 `driver` 驱动，结构见 `skills/testcase/templates/env-file.md`），`auth` 只写 `env:`/`vault:` 引用，不落明文。
 - 调用者给了输出路径则写到那里，文件不存在则创建。
 
 ## 校验
@@ -154,6 +154,7 @@ python3 skills/steps/scripts/validate_steps.py testcases/steps/TC-LOGIN-002.md -
 - `skills/principle-*/` — 工程原则 skill，pstack 原样收录 23 条
 - `skills/testcase/SKILL.md` — 转化规则
 - `skills/testcase/templates/test-case.md` — 用例模板，唯一定义处
+- `skills/testcase/templates/env-file.md` — 共享环境文件模板（含机器读块），唯一定义处
 - `skills/testcase/scripts/validate_cases.py` — 输出校验
 - `skills/config/SKILL.md` — 配置提取规则
 - `skills/config/templates/config-schema.md` — 配置结构模板，唯一定义处
