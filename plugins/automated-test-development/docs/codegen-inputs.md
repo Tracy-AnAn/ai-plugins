@@ -138,3 +138,5 @@ driver:
 **后续修订（占位符两类化）**：`<vars.<键>>` 机制被两类取代——`<global_var.<键>>`（全局变量，值在调用者提供的全局变量 yaml；未提供则回填用例 config yaml）与 `<var.<键>>`（用例变量，值在用例 config yaml）。环境机器读块的 vars 段删除（一处值家），config skill 输入改为 case + steps + 可选全局变量文件，`validate_configs` 加 `--steps`/`--global-vars` 对账。
 
 **后续修订（占位符三类化）**：新增 `<model_var.<键>>` 型号变量——与被测设备型号相关的取值（同一操作在不同型号上取值不同，如不同网卡的超 MTU 丢包计数名）。值家在被测型号的变量列表，一处定义、同型号全部用例共享；不进用例 config、不进全局变量文件，config 校验对 model_var 键有意不对账（区别于 global_var 的回填路径——型号事实不属于任何一条用例）。testcase 与 steps 的模板与校验同步收三类；第四段生成代码时按被测型号解析 model_var 键。
+
+**后续修订（变量列表）**：全局与型号变量获得承载文件——变量列表（结构唯一定义在 `skills/testcase/templates/var-list.md`，顶层 title/description/params，值先生成期写含义说明、运行前换成真值；全局一份 `testcases/global-vars.yaml`，型号一份 `testcases/model-vars.yaml`）。testcase 与 steps 的规则收口为「提供列表 → 选键优先复用已有键，不新造同义键；缺合适的键或未提供 → 补进列表并在回复报告」。`validate_configs --global-vars` 改为解包列表结构（键集取 params），一处值家不拆两份文件。

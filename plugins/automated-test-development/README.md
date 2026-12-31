@@ -79,6 +79,7 @@
 - 默认写 `testcases/<用例编号>.md`，一条用例一个文件，文件名即用例编号；同编号重转 → 更新该文件。
 - 编号 `TC-<模块代码>-<三位序号>`。新用例的序号避开 `testcases/` 里已有的编号，同模块代码从最大序号之后续编。
 - 共享环境文件放 `testcases/envs/<名称>.md`，用例写一行「引用：<路径>」指向它。引用路径相对于用例文件。环境文件可带机器读块（`entries` 入口清单——cli 入口必带 `via` 连接方式，具体地址留空由运行环境注入；`driver` 驱动——结构见 `skills/testcase/templates/env-file.md`），`auth` 只写 `env:`/`vault:` 引用，不落明文。
+- 共享变量键沉淀在变量列表：全局 `testcases/global-vars.yaml`、型号 `testcases/model-vars.yaml`（结构见 `skills/testcase/templates/var-list.md`）。提供了列表 → 选键优先复用已有键；缺合适的键或未提供 → 补进列表并报告。
 - 调用者给了输出路径则写到那里，文件不存在则创建。
 
 ## 校验
@@ -99,7 +100,7 @@ python3 tests/test_validate_steps.py
 
 ## config：用例配置生成
 
-从 case 描述文件与 steps 步骤文档里提取可参数化取值，每条用例生成一个配置文件。提取范围：case 测试数据与 steps 里的值占位符（`<var.<键>>` 全进 params；`<global_var.<键>>` 未提供全局变量文件时也回填进 params，提供了则不重复写——值在全局文件里；`<model_var.<键>>` 不进 config，值在被测型号的变量列表）、功能规格（最大错误次数、锁定时长）、测试边界（区间端点）、循环次数、取值范围、测试数据里的输入值。只提取 case 与 steps 里出现的值，键语义命名，每键可带来源注释。
+从 case 描述文件与 steps 步骤文档里提取可参数化取值，每条用例生成一个配置文件。提取范围：case 测试数据与 steps 里的值占位符（`<var.<键>>` 全进 params；`<global_var.<键>>` 未提供全局变量文件时也回填进 params，提供了则不重复写——值在全局文件里；全局变量文件为变量列表结构（title/description/params）；`<model_var.<键>>` 不进 config，值在被测型号的变量列表）、功能规格（最大错误次数、锁定时长）、测试边界（区间端点）、循环次数、取值范围、测试数据里的输入值。只提取 case 与 steps 里出现的值，键语义命名，每键可带来源注释。
 
 类型 json/yaml/toml 由调用者指定；不指定 → 跟随输出目录已有配置文件的格式惯例，没有先例 → yaml。其他类型报错停止。待定取值写 `null`（toml 无 null 则省略该键），不用「待定（…）」字符串占位，生成代码才能机器区分值与占位。
 
@@ -155,6 +156,7 @@ python3 skills/steps/scripts/validate_steps.py testcases/steps/TC-LOGIN-002.md -
 - `skills/testcase/SKILL.md` — 转化规则
 - `skills/testcase/templates/test-case.md` — 用例模板，唯一定义处
 - `skills/testcase/templates/env-file.md` — 共享环境文件模板（含机器读块），唯一定义处
+- `skills/testcase/templates/var-list.md` — 变量列表模板（全局与型号变量），唯一定义处
 - `skills/testcase/scripts/validate_cases.py` — 输出校验
 - `skills/config/SKILL.md` — 配置提取规则
 - `skills/config/templates/config-schema.md` — 配置结构模板，唯一定义处
