@@ -7,7 +7,7 @@ Claude Code 插件市场。当前收录两个插件。
 | 插件 | 说明 |
 |---|---|
 | `gitlab-mr-review-loop` | 对 GitLab MR 运行审查—修复循环：内置 `/code-review` 负责审查，插件驱动循环、承载证据、把守写操作关卡。审查约束由调用者提供，插件不携带任何领域规则。 |
-| `automated-test-development` | 自动化测试开发插件。收录 `testcase` skill（自带测试用例模板，把自然语言描述的测试点或测试内容转换成按模板组织的测试用例，输出经脚本校验）与 `in-your-own-words` skill（复述目标，来自 pstack）。 |
+| `automated-test-development` | 自动化测试开发插件。收录 `testcase` skill（自带测试用例模板，把一段话里的测试点、需求文档或已有类用例描述转换成按模板组织的测试用例，输出经脚本校验）与 `in-your-own-words` skill（复述目标，来自 pstack）。 |
 
 ## 安装
 
@@ -59,7 +59,7 @@ Claude Code 插件市场。当前收录两个插件。
 
 ## automated-test-development
 
-自动化测试开发插件，收录两个 skill。`testcase` 把自然语言描述的测试点或测试内容转成测试用例。模板由插件自带，字段与取值只在模板一处定义，输出经脚本校验，零错误才算完成。用例默认写入 `testcases/<模块>.md`，追加不覆盖。`in-your-own-words` 让 Claude 用自己的话复述你的目标，pstack 同名 skill 原样收录，只支持显式调用 `/automated-test-development:in-your-own-words`。
+自动化测试开发插件，收录两个 skill。`testcase` 把测试点或测试内容转成测试用例，输入可以是一段话、一份需求文档，或已有的类用例描述。模板由插件自带，字段与取值只在模板一处定义，输出经脚本校验，零错误才算完成。用例默认写入 `testcases/<模块>.md`，追加不覆盖。`in-your-own-words` 让 Claude 用自己的话复述你的目标，pstack 同名 skill 原样收录，只支持显式调用 `/automated-test-development:in-your-own-words`。
 
 ```
 /automated-test-development:testcase
