@@ -36,7 +36,7 @@ sys.dont_write_bytecode = True  # 跨目录导入不在插件里留 __pycache__
 PLUGIN_ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(PLUGIN_ROOT / "skills" / "testcase" / "scripts"))
 sys.path.insert(0, str(PLUGIN_ROOT / "skills" / "steps" / "scripts"))
-from validate_cases import collect_var_placeholders, parse_cases  # noqa: E402
+from validate_cases import VAR_CLASSES, collect_var_placeholders, parse_cases  # noqa: E402
 from validate_steps import parse_steps_doc  # noqa: E402
 
 SUPPORTED = {".json": "json", ".yaml": "yaml", ".yml": "yaml", ".toml": "toml"}
@@ -108,10 +108,8 @@ def validate_config(
     label: str,
     data: dict,
     cases: dict,
-    var_keys: set,
-    global_keys: set,
+    keys_by_kind: dict,
     global_file_keys: set | None,
-    model_keys: set,
     model_file_keys: set | None,
 ) -> list:
     where = label
@@ -152,6 +150,8 @@ def validate_config(
                         f"{where}: module 与 case 文件不一致：配置「{data.get('module')}」，用例「{case['module']}」"
                     )
     params_keys = set(params) if isinstance(params, dict) else set()
+    var_keys = keys_by_kind.get("var", set())
+    global_keys = keys_by_kind.get("global_var", set())
     for key in sorted(var_keys - params_keys):
         errors.append(
             f"{where}: 用例变量键「{key}」未进 params；case/steps 里的 <var.{key}> 占位符要能在 config 里取到值"
@@ -169,7 +169,7 @@ def validate_config(
                 f"{where}: 未提供全局变量文件，全局变量键「{key}」须回填进 params"
             )
     if model_file_keys is not None:
-        for key in sorted(model_keys - model_file_keys):
+        for key in sorted(keys_by_kind.get("model_var", set()) - model_file_keys):
             errors.append(
                 f"{where}: 型号变量键「{key}」不在型号变量列表里（model_var 的键要在列表中声明，真值在 profiles/<型号>.yaml）"
             )
@@ -216,24 +216,16 @@ def main(argv: list | None = None) -> int:
             meta = {n: v for n, v, _ in case["meta"]}
             test_data = case["sections"].get("测试数据", {}).get("lines", [])
             ph_keys, bad_ph = collect_var_placeholders(test_data)
-            # model_var 键收集后在提供型号变量列表时对账；值不进 config
-            v_keys = ph_keys["var"]
-            g_keys = ph_keys["global_var"]
-            m_keys = ph_keys["model_var"]
             if bad_ph:
                 report_bad_placeholders(path, bad_ph)
                 return 1
             cases[case["id"]] = {
                 "title": meta.get("用例标题"),
                 "module": meta.get("所属模块"),
-                "var_keys": v_keys,
-                "global_keys": g_keys,
-                "model_keys": m_keys,
+                "keys": ph_keys,
             }
 
-    steps_var_keys: dict = {}
-    steps_global_keys: dict = {}
-    steps_model_keys: dict = {}
+    steps_keys: dict[str, dict] = {}
     for name in args.steps:
         path = Path(name)
         try:
@@ -255,16 +247,12 @@ def main(argv: list | None = None) -> int:
         for sub in doc["substeps"].values():
             lines.extend(sub["lines"])
         ph_keys, bad_ph = collect_var_placeholders(lines)
-        # model_var 键收集后在提供型号变量列表时对账；值不进 config
-        v_keys = ph_keys["var"]
-        g_keys = ph_keys["global_var"]
-        m_keys = ph_keys["model_var"]
         if bad_ph:
             report_bad_placeholders(path, bad_ph)
             return 1
-        steps_var_keys.setdefault(doc["id"], set()).update(v_keys)
-        steps_global_keys.setdefault(doc["id"], set()).update(g_keys)
-        steps_model_keys.setdefault(doc["id"], set()).update(m_keys)
+        kinds = steps_keys.setdefault(doc["id"], {kind: set() for kind in VAR_CLASSES})
+        for kind, keys in ph_keys.items():
+            kinds[kind] |= keys
 
     global_file_keys: set | None = None
     if args.global_vars:
@@ -294,21 +282,14 @@ def main(argv: list | None = None) -> int:
             all_errors.append(f"{path}: 顶层必须是键值映射")
             continue
         case_id = data.get("case_id")
-        merged_var: set = set()
-        merged_global: set = set()
-        merged_model: set = set()
+        merged: dict = {kind: set() for kind in VAR_CLASSES}
         if isinstance(case_id, str) and case_id in cases:
-            merged_var |= cases[case_id]["var_keys"]
-            merged_var |= steps_var_keys.get(case_id, set())
-            merged_global |= cases[case_id]["global_keys"]
-            merged_global |= steps_global_keys.get(case_id, set())
-            merged_model |= cases[case_id]["model_keys"]
-            merged_model |= steps_model_keys.get(case_id, set())
+            for kind, keys in cases[case_id]["keys"].items():
+                merged[kind] |= keys
+            for kind, keys in steps_keys.get(case_id, {}).items():
+                merged[kind] |= keys
         all_errors.extend(
-            validate_config(
-                str(path), data, cases, merged_var, merged_global, global_file_keys,
-                merged_model, model_file_keys,
-            )
+            validate_config(str(path), data, cases, merged, global_file_keys, model_file_keys)
         )
         total += 1
 

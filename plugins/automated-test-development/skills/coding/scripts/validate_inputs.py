@@ -100,7 +100,7 @@ def main(argv: list | None = None) -> int:
         return rc
 
     missing: list = []
-    bundles: dict = {}  # case 所在目录 → 该套件的五件套路径
+    bundles_by_root: dict[Path, dict] = {}
     total = 0
     for path in case_files:
         try:
@@ -109,7 +109,20 @@ def main(argv: list | None = None) -> int:
             print(f"读取失败：{path}: {exc}", file=sys.stderr)
             return 2
         root = path.parent
-        bundle = bundles.setdefault(root, {"cases": [], "steps": [], "configs": []})
+        bundle = bundles_by_root.setdefault(
+            root,
+            {
+                "cases": [],
+                "steps": [],
+                "configs": [],
+                "global_vars": Path(args.global_vars)
+                if args.global_vars
+                else root / "global-vars.yaml",
+                "model_vars": Path(args.model_vars)
+                if args.model_vars
+                else root / "model-vars.yaml",
+            },
+        )
         bundle["cases"].append(path)
         steps_dir = Path(args.steps_dir) if args.steps_dir else root / "steps"
         configs_dir = Path(args.configs_dir) if args.configs_dir else root / "configs"
@@ -129,14 +142,8 @@ def main(argv: list | None = None) -> int:
                 missing.append(
                     f"用例 {case_id} 缺配置文件：{configs_dir}/{case_id}.{{yaml,yml,json,toml}}"
                 )
-        bundle["global_vars"] = (
-            Path(args.global_vars) if args.global_vars else root / "global-vars.yaml"
-        )
-        bundle["model_vars"] = (
-            Path(args.model_vars) if args.model_vars else root / "model-vars.yaml"
-        )
 
-    for bundle in bundles.values():
+    for bundle in bundles_by_root.values():
         for key, label in (("global_vars", "全局"), ("model_vars", "型号")):
             if not bundle[key].is_file():
                 missing.append(f"缺{label}变量列表：{bundle[key]}")
@@ -150,7 +157,7 @@ def main(argv: list | None = None) -> int:
     cmd_cases = [sys.executable, str(STAGES["validate_cases"]), *(str(p) for p in case_files)]
     if run_stage("validate_cases", cmd_cases):
         return 1
-    steps_all = [p for bundle in bundles.values() for p in bundle["steps"]]
+    steps_all = [p for bundle in bundles_by_root.values() for p in bundle["steps"]]
     cmd_steps = [
         sys.executable,
         str(STAGES["validate_steps"]),
@@ -160,7 +167,7 @@ def main(argv: list | None = None) -> int:
     ]
     if run_stage("validate_steps", cmd_steps):
         return 1
-    for bundle in bundles.values():
+    for bundle in bundles_by_root.values():
         cmd_config = [
             sys.executable,
             str(STAGES["validate_configs"]),
