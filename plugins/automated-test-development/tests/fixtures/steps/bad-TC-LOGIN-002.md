@@ -16,7 +16,7 @@
 
 ### 步骤 1（用例步骤 1：打开登录页，用 user01 连续第 1 至 4 次输入错误密码并点击「登录」）
 
-1. 在测试机 Chrome 132 打开登录页 `<vars.login_host>`
+1. 在测试机 Chrome 132 打开登录页 `<vars.login_host>`（锁定提示文案 <model_var.Lock-Hint>）
 
 **验证**：页面提示「用户名或密码错误」
 

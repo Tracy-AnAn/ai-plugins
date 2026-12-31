@@ -40,6 +40,15 @@ class GoodDocsPass(unittest.TestCase):
         proc = run_validator(str(STEPS_DOCS / "good-TC-LOGIN-002.md"))
         self.assertEqual(proc.returncode, 0, proc.stderr)
 
+    def test_model_var_placeholder_passes(self):
+        proc = run_validator(
+            str(STEPS_DOCS / "good-TC-NIC-001.md"),
+            "--cases",
+            str(FIXTURES / "good-nic.md"),
+        )
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertIn("PASS：1 份步骤文档", proc.stdout)
+
 
 class BadDocsFail(unittest.TestCase):
     def test_each_violation_is_reported(self):
@@ -57,15 +66,16 @@ class BadDocsFail(unittest.TestCase):
             "必须以「通道：」开头",
             "不是环境入口名",
             "旧占位符语法",
+            "占位符「<model_var.Lock-Hint>」的键必须 snake_case",
             "步骤小节与用例操作步骤不对应",
             "缺少章节「清理」",
             "未知章节「附加说明」",
         ):
             self.assertIn(fragment, report)
-        # 九个问题：缺来源、前置无标注、缺验证块、断言缺通道、未知入口、
-        # 旧占位符语法、步骤不对应、缺清理、未知章节
+        # 十个问题：缺来源、前置无标注、缺验证块、断言缺通道、未知入口、
+        # 旧占位符语法、型号变量键非 snake_case、步骤不对应、缺清理、未知章节
         fail_lines = [line for line in report.splitlines() if line.startswith("FAIL ")]
-        self.assertEqual(len(fail_lines), 9, report)
+        self.assertEqual(len(fail_lines), 10, report)
 
     def test_missing_file_is_io_error(self):
         proc = run_validator(str(STEPS_DOCS / "no-such.md"))

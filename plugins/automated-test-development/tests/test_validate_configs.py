@@ -127,5 +127,20 @@ class GlobalVarResolution(unittest.TestCase):
         self.assertEqual(len(fail_lines), 1, report)
 
 
+class ModelVarIgnored(unittest.TestCase):
+    """model_var 键的值家在被测型号的变量列表，config 不对账、不要求进 params。"""
+
+    def test_model_var_keys_not_required_in_params(self):
+        proc = run_validator(
+            str(CONFIGS / "TC-NIC-001.yaml"),
+            "--steps",
+            str(STEPS / "good-TC-NIC-001.md"),
+            "--cases",
+            str(FIXTURES / "good-nic.md"),
+        )
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertIn("PASS：1 个配置文件", proc.stdout)
+
+
 if __name__ == "__main__":
     unittest.main()
